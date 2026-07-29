@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+  // Applied before first paint to avoid a flash of the light theme.
+  (function(){try{
+    var t = localStorage.getItem('hlsplit_theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}})();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <title>Your profile &middot; HL Split</title>
+  <style>
+/* ============================================================
+   AI-Splitwise design system — "Ledger & Receipt" theme
+   ============================================================ */
+:root{
+  --ink:#1A1E1B;
+  --ink-soft:#586158;
+  --paper:#EFF2ED;
+  --card:#FFFFFF;
+  --forest:#1B4332;
+  --forest-2:#2D6A4F;
+  --gold:#E3A008;
+  --rust:#C1440E;
+  --line:#D8D3C4;
+  --radius:14px;
+  --shadow:0 1px 2px rgba(27,67,50,.06), 0 8px 24px rgba(27,67,50,.07);
+  --font-display:'Fraunces',serif;
+  --font-body:'Work Sans',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+}
+
+[data-theme="dark"]{
+  --ink:#E8ECE6;
+  --ink-soft:#9FAC9B;
+  --paper:#11241A;
+  --card:#16301F;
+  --forest:#3F8F63;
+  --forest-2:#5CBD86;
+  --gold:#F4C430;
+  --rust:#E2703F;
+  --line:#2A4634;
+  --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.35);
+}
+[data-theme="dark"] .navbar{ background:#0E2016; }
+[data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea{
+  background:var(--card); color:var(--ink); border-color:var(--line);
+}
+
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:var(--paper);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(27,67,50,.06) 1px, transparent 0);
+  background-size:22px 22px;
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:15.5px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{
+  font-family:var(--font-display);
+  color:var(--forest);
+  margin:0 0 .4em;
+  line-height:1.15;
+  font-weight:700;
+}
+h1{font-size:clamp(1.9rem,3vw,2.7rem); font-weight:800;}
+h2{font-size:clamp(1.4rem,2.2vw,1.9rem);}
+h3{font-size:1.15rem;}
+p{margin:0 0 1em; color:var(--ink-soft);}
+a{color:var(--forest-2); text-decoration:none;}
+a:hover{text-decoration:underline;}
+.mono{font-family:var(--font-mono);}
+.eyebrow{
+  font-family:var(--font-mono);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  font-size:.72rem;
+  color:var(--forest-2);
+  font-weight:600;
+}
+img{max-width:100%;}
+button{font-family:inherit;}
+:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+
+/* ---------- layout shells ---------- */
+.wrap{max-width:1120px; margin:0 auto; padding:0 28px;}
+.wrap-narrow{max-width:520px; margin:0 auto; padding:0 24px;}
+main{padding:40px 0 80px;}
+
+/* ---------- perforated edge ---------- */
+.perf-card{
+  height:11px;
+  background-image:radial-gradient(circle at 6px 11px, transparent 5.5px, var(--card) 6px);
+  background-size:14px 11px; background-repeat:repeat-x; background-position:top left;
+  margin-bottom:-1px;
+}
+.perf-card-bottom{
+  height:11px;
+  background-image:radial-gradient(circle at 6px 0, transparent 5.5px, var(--card) 6px);
+  background-size:14px 11px; background-repeat:repeat-x; background-position:bottom left;
+  margin-top:-1px;
+}
+
+/* ---------- navbar ---------- */
+.navbar{
+  background:var(--forest); color:#fff;
+  position:sticky; top:0; z-index:50;
+}
+.navbar .wrap{
+  display:flex; align-items:center; justify-content:space-between; height:64px;
+}
+.brand{
+  display:flex; align-items:center; gap:12px;
+  font-family:var(--font-display); font-weight:800; font-size:1.3rem;
+  color:#fff; letter-spacing:.01em;
+}
+.brand:hover{text-decoration:none;}
+.brand .logo-img{
+  width:32px; height:32px; object-fit: cover; border-radius: 6px; background: #fff;
+}
+.nav-links{display:flex; align-items:center; gap:20px; list-style:none; margin:0; padding:0;}
+.nav-links a{
+  color:rgba(255,255,255,.78); font-size:.9rem; font-weight:500;
+  padding:6px 2px; border-bottom:2px solid transparent;
+}
+.nav-links a:hover, .nav-links a.active{
+  color:#fff; text-decoration:none; border-bottom-color:var(--gold);
+}
+
+.nav-dropdown{position:relative;}
+.nav-dropdown-toggle{
+  display:flex; align-items:center; gap:5px;
+  background:none; border:none; cursor:pointer;
+  font-family:var(--font-body);
+  color:rgba(255,255,255,.78); font-size:.9rem; font-weight:500;
+  padding:6px 2px; border-bottom:2px solid transparent;
+}
+.nav-dropdown-toggle .caret{font-size:.6rem; transition:transform .15s ease;}
+.nav-dropdown:hover .nav-dropdown-toggle,
+.nav-dropdown.open .nav-dropdown-toggle{
+  color:#fff; border-bottom-color:var(--gold);
+}
+.nav-dropdown-toggle.active{color:#fff; border-bottom-color:var(--gold);}
+.nav-dropdown.open .nav-dropdown-toggle .caret{transform:rotate(180deg);}
+.nav-dropdown-menu{
+  position:absolute; top:calc(100% + 14px); left:0;
+  background:var(--forest); border:1px solid rgba(255,255,255,.14);
+  border-radius:10px; box-shadow:var(--shadow);
+  list-style:none; margin:0; padding:6px; min-width:200px;
+  opacity:0; visibility:hidden; transform:translateY(6px);
+  transition:opacity .15s ease, transform .15s ease, visibility .15s ease;
+  z-index:30;
+}
+.nav-dropdown:hover .nav-dropdown-menu,
+.nav-dropdown.open .nav-dropdown-menu{
+  opacity:1; visibility:visible; transform:translateY(0);
+}
+.nav-dropdown-menu li{margin:0;}
+.nav-dropdown-menu a{
+  display:block; padding:9px 10px; border-radius:6px;
+  color:rgba(255,255,255,.85); font-size:.85rem; font-weight:500;
+  border-bottom:none;
+}
+.nav-dropdown-menu a:hover{background:rgba(255,255,255,.1); color:#fff; text-decoration:none;}
+.nav-dropdown-menu a.active{background:rgba(255,255,255,.1); color:#fff;}
+@media (max-width: 880px){
+  .nav-dropdown-menu{
+    position:static; opacity:1; visibility:visible; transform:none;
+    box-shadow:none; border:none; background:rgba(255,255,255,.04);
+    display:none; margin-top:4px; min-width:0;
+  }
+  .nav-dropdown.open .nav-dropdown-menu{display:block;}
+}
+.nav-right{display:flex; align-items:center; gap:14px;}
+.bell{
+  position:relative; width:34px; height:34px; border-radius:50%;
+  background:rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center;
+  color:#fff; font-size:1rem; cursor:pointer;
+}
+.bell .dot{
+  position:absolute; top:6px; right:7px; width:7px; height:7px; border-radius:50%;
+  background:var(--gold); border:1.5px solid var(--forest);
+}
+.avatar{
+  width:34px; height:34px; border-radius:50%;
+  background:var(--gold); color:var(--forest);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-weight:700; font-size:.8rem;
+  border:2px solid rgba(255,255,255,.3); text-transform: uppercase;
+  overflow: hidden; 
+}
+.nav-toggle{display:none; background:none; border:none; color:#fff; font-size:1.4rem; cursor:pointer;}
+.navbar-perf{
+  height:11px; background-image:radial-gradient(circle at 6px 0, transparent 5.5px, var(--paper) 6px);
+  background-size:14px 11px; background-repeat:repeat-x; background-position:top left; background-color:var(--forest);
+}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:11px 20px; border-radius:9px; border:1px solid transparent;
+  font-weight:600; font-size:.9rem; cursor:pointer;
+}
+.btn:hover{text-decoration:none;}
+.btn-primary{background:var(--forest); color:#fff;}
+.btn-primary:hover{background:var(--forest-2); color:#fff;}
+.btn-ghost{background:transparent; color:var(--forest); border-color:var(--line);}
+.btn-ghost:hover{background:var(--card); border-color:var(--forest);}
+.btn-sm{padding:7px 14px; font-size:.8rem; border-radius:7px;}
+
+/* ---------- cards ---------- */
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:24px;
+}
+.receipt-card{
+  background:var(--card); border:1px solid var(--line); border-top:none;
+  border-radius:0 0 var(--radius) var(--radius); box-shadow:var(--shadow); padding:22px 24px 24px;
+}
+
+/* ---------- Custom Photo Modal Overlay ---------- */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(26, 30, 27, 0.5);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  z-index: 99999;
+  transition: opacity 0.23s ease;
+}
+.modal-overlay.active {
+  opacity: 1; pointer-events: auto;
+}
+.photo-modal-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  width: 90%; max-width: 330px;
+  padding: 24px 20px 20px;
+  transform: scale(0.85);
+  transition: transform 0.23s ease;
+  text-align: center;
+}
+.modal-overlay.active .photo-modal-card {
+  transform: scale(1);
+}
+.photo-modal-card h3 {
+  font-size: 1.15rem; margin-top: 0; margin-bottom: 20px; color: var(--forest);
+}
+.modal-options {
+  display: flex; flex-direction: column; gap: 10px;
+}
+.modal-opt-btn {
+  width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--paper); font-size: 0.92rem; font-weight: 600;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.modal-opt-btn:hover { background: #e2e6e0; }
+.modal-opt-btn.add-btn { border-color: var(--forest-2); color: var(--forest-2); }
+.modal-opt-btn.remove-btn { border-color: var(--rust); color: var(--rust); }
+.modal-opt-btn.cancel-btn { background: transparent; border-color: var(--line); color: var(--ink-soft); font-weight: 500; margin-top: 4px; }
+
+/* ---------- forms ---------- */
+label{display:block; font-size:.82rem; font-weight:600; color:var(--forest); margin-bottom:6px;}
+.field{margin-bottom:18px;}
+input[type=text], input[type=email], input[type=password], input[type=number],
+input[type=date], input[type=tel], select, textarea{
+  width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:8px;
+  background:var(--card); font-family:var(--font-body); font-size:.92rem; color:var(--ink);
+}
+
+/* ---------- footer ---------- */
+.app-footer{background:var(--forest); color:rgba(255,255,255,.65); margin-top:40px;}
+.app-footer .wrap{padding:22px 28px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:.78rem;}
+.app-footer a{color:rgba(255,255,255,.75);}
+
+.flex{display:flex;} .gap-12{gap:12px;}
+.mt-8{margin-top:8px;} .mt-16{margin-top:16px;} .mt-24{margin-top:24px;} .mb-0{margin-bottom:0;}
+  </style>
+</head>
+<body>
+
+  <!-- मॉडर्न फोटो ऑप्शंस मॉडल -->
+  <div class="modal-overlay" id="photoModalOverlay">
+    <div class="photo-modal-card">
+      <h3>Change Profile Photo</h3>
+      <div class="modal-options">
+        <button type="button" class="modal-opt-btn add-btn" id="modalAddBtn">
+          📷 Add new photo
+        </button>
+        <button type="button" class="modal-opt-btn remove-btn" id="modalRemoveBtn">
+          🗑️ Remove current photo
+        </button>
+        <button type="button" class="modal-opt-btn cancel-btn" id="modalCancelBtn">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="wrap">
+      <a href="dashboard.html" class="brand">
+        <img src="Logo1.jpeg" alt="HL Split Logo" class="logo-img">
+        HL Split
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">&#9776;</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="dashboard.html" class="">Dashboard</a></li>
+        <li><a href="groups.html" class="">Groups</a></li>
+        <li><a href="expense-history.html" class="">Expenses</a></li>
+        <li class="nav-dropdown" id="aiToolsDropdown">
+          <button type="button" class="nav-dropdown-toggle">AI Tools <span class="caret">&#9662;</span></button>
+          <ul class="nav-dropdown-menu">
+            <li><a href="receipt-scanner.html">Receipt scanner</a></li>
+            <li><a href="spending-insights.html">Spending insights</a></li>
+            <li><a href="budget-prediction.html">Budget prediction</a></li>
+            <li><a href="payment-reminder.html">Payment reminders</a></li>
+          </ul>
+        </li>
+        <!-- ❌ 'Scan Receipt' वाली लाइन को यहाँ से पूरी तरह हटा दिया गया है -->
+        <li><a href="reports.html" class="">Reports</a></li>
+      </ul>
+      <div class="nav-right">
+        <button type="button" class="bell" data-theme-toggle aria-label="Toggle dark mode" style="border:none; font-size:1rem;">🌙</button>
+        <button type="button" class="bell" data-lang-toggle aria-label="Switch to Hindi" style="border:none; font-family:var(--font-mono); font-size:.72rem; font-weight:600;">हिं</button>
+        <a href="notifications.html" class="bell" aria-label="Notifications">&#128276;<span class="dot"></span></a>
+        <a href="profile.html" class="avatar" id="navAvatar">--</a>
+      </div>
+    </div>
+  </nav>
+  <div class="navbar-perf"></div>
+
+  <main>
+    <div class="wrap-narrow">
+      <span class="eyebrow">Account</span>
+      <h1 class="mt-8">Your profile</h1>
+
+      <div class="card mt-24" style="text-align:center;">
+        <div style="position: relative; display: inline-block; margin: 0 auto;">
+          <span class="avatar" id="userAvatar" style="width:64px; height:64px; font-size:1.3rem; margin:0 auto;">--</span>
+        </div>
+        
+        <h3 class="mt-16 mb-0" id="profileDisplayName">User</h3>
+        <p class="mt-8" id="profileDisplayEmail"></p>
+        
+        <input type="file" id="avatarFileInput" accept="image/*" style="display: none;">
+        <button type="button" class="btn btn-ghost btn-sm custom-photo-trigger" id="customChangePhotoBtn">Change photo</button>
+      </div>
+
+      <div class="perf-card mt-24"></div>
+      <div class="receipt-card">
+        <form id="profileForm">
+          <div class="field">
+            <label for="name">Full name</label>
+            <input type="text" id="name" placeholder="Enter your full name">
+          </div>
+          <div class="field">
+            <label for="email">Email address</label>
+            <input type="email" id="email" placeholder="name@example.com">
+          </div>
+          <div class="field">
+            <label for="phone">Phone number</label>
+            <input type="tel" id="phone" placeholder="+91 XXXXX XXXXX">
+          </div>
+          <div class="field mb-0">
+            <label for="upi">UPI ID (for settling up)</label>
+            <input type="text" id="upi" placeholder="username@upi">
+          </div>
+        </form>
+      </div>
+      <div class="flex gap-12 mt-16">
+        <button type="button" class="btn btn-primary" id="saveProfileBtn">Save changes</button>
+        <a href="settings.html" class="btn btn-ghost">Account settings</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="wrap">
+      <span class="mono">HL-SPLIT &middot; LEDGER v1.0</span>
+      <span>&copy; 2026 HL Split &middot; <a href="about.html">About</a> &middot; <a href="contact.html">Contact</a> &middot; <a href="settings.html">Settings</a></span>
+    </div>
+  </footer>
+
+  <script src="/js/common/utils.js"></script>
+  <script src="/js/common/theme.js"></script>
+  <script src="/js/common/i18n.js"></script>
+  <script src="/js/common/auth.js"></script>
+  <script src="/js/common/voiceover.js"></script>
+  <script src="/js/common/api.js"></script>
+  <script src="/js/common/toast.js"></script>
+  <script src="/js/common/loader.js"></script>
+  <script src="/js/notifications/notification.js"></script>
+  <script src="/js/profile/profile.js"></script>
+
+  <script>
+    var navToggle = document.getElementById('navToggle');
+    var navLinks = document.getElementById('navLinks');
+    if(navToggle){ navToggle.addEventListener('click', function(){ navLinks.classList.toggle('show'); }); }
+    var aiToolsDropdown = document.getElementById('aiToolsDropdown');
+    if(aiToolsDropdown){
+      var aiToolsBtn = aiToolsDropdown.querySelector('.nav-dropdown-toggle');
+      aiToolsBtn.addEventListener('click', function(e){
+        e.stopPropagation();
+        aiToolsDropdown.classList.toggle('open');
+      });
+      document.addEventListener('click', function(e){
+        if(!aiToolsDropdown.contains(e.target)){ aiToolsDropdown.classList.remove('open'); }
+      });
+    }
+
+    function getInitials(name) {
+      if (!name) return "--";
+      const parts = name.trim().split(/\s+/);
+      if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function loadUserDataFromStorage() {
+      if (window.AISplitwise && window.AISplitwise.auth) {
+        const user = window.AISplitwise.auth.getCurrentUser();
+        if (user) {
+          if (user.name) {
+            document.getElementById('profileDisplayName').innerText = user.name;
+            document.getElementById('name').value = user.name;
+          }
+          if (user.email) {
+            document.getElementById('profileDisplayEmail').innerText = user.email;
+            document.getElementById('email').value = user.email;
+          }
+          if(!localStorage.getItem('savedUserAvatar') && user.name) {
+            const initials = getInitials(user.name);
+            document.getElementById('userAvatar').innerText = initials;
+            document.getElementById('navAvatar').innerText = initials;
+          }
+        }
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+      loadUserDataFromStorage();
+      setTimeout(loadUserDataFromStorage, 300);
+    });
+
+    const nameInput = document.getElementById('name');
+    if(nameInput) {
+      nameInput.addEventListener('input', function(e) {
+        const initials = getInitials(e.target.value);
+        if(!localStorage.getItem('savedUserAvatar')) {
+          document.getElementById('userAvatar').innerText = initials;
+          document.getElementById('navAvatar').innerText = initials;
+        }
+        document.getElementById('profileDisplayName').innerText = e.target.value || "Anonymous";
+      });
+    }
+
+    // --- कस्टम पॉप-अप मॉडल (Modal) लॉजिक ---
+    const customChangePhotoBtn = document.getElementById('customChangePhotoBtn');
+    const photoModalOverlay = document.getElementById('photoModalOverlay');
+    const modalAddBtn = document.getElementById('modalAddBtn');
+    const modalRemoveBtn = document.getElementById('modalRemoveBtn');
+    const modalCancelBtn = document.getElementById('modalCancelBtn');
+    const avatarFileInput = document.getElementById('avatarFileInput');
+    const userAvatar = document.getElementById('userAvatar');
+    const navAvatar = document.getElementById('navAvatar');
+
+    function renderSavedPhoto() {
+      const savedPhoto = localStorage.getItem('savedUserAvatar');
+      if (savedPhoto) {
+        const imgHTML = `<img src="${savedPhoto}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">`;
+        if (userAvatar) userAvatar.innerHTML = imgHTML;
+        if (navAvatar) navAvatar.innerHTML = imgHTML;
+      }
+    }
+    document.addEventListener("DOMContentLoaded", renderSavedPhoto);
+
+    if (customChangePhotoBtn) {
+      customChangePhotoBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        photoModalOverlay.classList.add('active');
+      });
+    }
+
+    if (modalCancelBtn) { modalCancelBtn.addEventListener('click', closeModal); }
+    photoModalOverlay.addEventListener('click', function(e) {
+      if (e.target === photoModalOverlay) closeModal();
+    });
+
+    function closeModal() { photoModalOverlay.classList.remove('active'); }
+
+    if (modalAddBtn) {
+      modalAddBtn.addEventListener('click', function() {
+        closeModal();
+        avatarFileInput.click();
+      });
+    }
+
+    if (avatarFileInput) {
+      avatarFileInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function(event) {
+            const base64Image = event.target.result;
+            localStorage.setItem('savedUserAvatar', base64Image);
+            renderSavedPhoto();
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+
+    if (modalRemoveBtn) {
+      modalRemoveBtn.addEventListener('click', function() {
+        closeModal();
+        localStorage.removeItem('savedUserAvatar');
+        const currentName = document.getElementById('name').value || "User";
+        const initials = getInitials(currentName);
+        if (userAvatar) userAvatar.innerHTML = initials;
+        if (navAvatar) navAvatar.innerHTML = initials;
+      });
+    }
+  </script>
+</body>
+</html>

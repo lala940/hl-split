@@ -1,0 +1,222 @@
+/**
+ * groups/groupDetails.js — wires up views/group-details.html
+ * Reads ?id= from the URL, loads the group's expenses + balances.
+ * Falls back silently to the static demo content if the API call fails,
+ * so the page still looks right in a design/demo context.
+ */
+(function () {
+  document.addEventListener('DOMContentLoaded', async () => {
+    const { auth, api, toast, utils } = window.AISplitwise;
+    auth.requireAuth();
+
+    const groupId = utils.getQueryParam('id');
+    if (!groupId) return; // static demo page, nothing to fetch
+
+    try {
+      const group = await api.get(`/groups/${groupId}`);
+      renderGroup(group);
+    } catch (err) {
+      toast.error('Could not load this group: ' + err.message);
+    }
+
+    const settleBtn = Array.from(document.querySelectorAll('button')).find(b => /settle up/i.test(b.textContent));
+    if (settleBtn) {
+      settleBtn.addEventListener('click', async () => {
+        if (!confirm('Mark all balances in this group as settled?')) return;
+        try {
+          await api.post(`/groups/${groupId}/settle`, {});
+          toast.success('All balances settled.');
+          window.location.reload();
+        } catch (err) {
+          toast.error(err.message || 'Could not settle up right now.');
+        }
+      });
+    }
+
+    wireInviteQr(groupId);
+    wireUpiModal(groupId);
+  });
+
+  function wireUpiModal(groupId) {
+    const { api, toast } = window.AISplitwise;
+    const modal = document.getElementById('upiModal');
+    const closeBtn = document.getElementById('upiModalClose');
+    const canvasWrap = document.getElementById('upiCanvasWrap');
+    const linkRow = document.getElementById('upiLinkRow');
+    const linkInput = document.getElementById('upiLinkInput');
+    const hintEl = document.getElementById('upiModalHint');
+    const titleEl = document.getElementById('upiModalTitle');
+    const copyBtn = document.getElementById('copyUpiBtn');
+    const markPaidBtn = document.getElementById('markPaidBtn');
+    if (!modal) return;
+
+    let active = null; // { userId, name, amount }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.pay-upi-btn');
+      if (!btn) return;
+
+      active = {
+        userId: btn.dataset.userId,
+        name: btn.dataset.name,
+        amount: Number(btn.dataset.amount),
+        upiId: btn.dataset.upiId,
+      };
+
+      titleEl.textContent = `Pay ${active.name} \u20B9${active.amount.toFixed(2)}`;
+      modal.classList.add('show');
+
+      if (!active.upiId) {
+        canvasWrap.innerHTML = `<span class="muted" style="font-size:.85rem; padding:16px; display:block;">${active.name} hasn't added a UPI ID yet — settle up in person, then mark it as paid below.</span>`;
+        linkRow.style.display = 'none';
+        hintEl.style.display = 'none';
+        return;
+      }
+
+      hintEl.style.display = '';
+      linkRow.style.display = '';
+      const note = encodeURIComponent(`HL Split settlement`);
+      const upiLink = `upi://pay?pa=${encodeURIComponent(active.upiId)}&pn=${encodeURIComponent(active.name)}&am=${active.amount.toFixed(2)}&cu=INR&tn=${note}`;
+      linkInput.value = upiLink;
+
+      canvasWrap.innerHTML = '';
+      if (window.QRCode) {
+        // eslint-disable-next-line no-new
+        new QRCode(canvasWrap, { text: upiLink, width: 200, height: 200 });
+      } else {
+        canvasWrap.innerHTML = '<span class="muted" style="font-size:.8rem; padding:16px;">QR library failed to load — use the link below instead.</span>';
+      }
+    });
+
+    const closeModal = () => modal.classList.remove('show');
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!linkInput.value) return;
+      try {
+        await navigator.clipboard.writeText(linkInput.value);
+        toast.success('UPI link copied.');
+      } catch (err) {
+        linkInput.select();
+        toast.info('Select and copy the link manually.');
+      }
+    });
+
+    markPaidBtn.addEventListener('click', async () => {
+      if (!active) return;
+      if (!confirm(`Mark ₹${active.amount.toFixed(2)} to ${active.name} as paid?`)) return;
+      try {
+        await api.post('/groups/settle-expense', { withUser: active.userId, amount: active.amount });
+        toast.success('Marked as paid.');
+        closeModal();
+        window.location.reload();
+      } catch (err) {
+        toast.error(err.message || 'Could not mark this as paid.');
+      }
+    });
+  }
+
+  function wireInviteQr(groupId) {
+    const { api, toast } = window.AISplitwise;
+    const openBtn = document.getElementById('inviteQrBtn');
+    const modal = document.getElementById('qrModal');
+    const closeBtn = document.getElementById('qrModalClose');
+    const canvasWrap = document.getElementById('qrCanvasWrap');
+    const linkInput = document.getElementById('inviteLinkInput');
+    const copyBtn = document.getElementById('copyInviteBtn');
+    const nameEl = document.getElementById('qrModalGroupName');
+    if (!openBtn || !modal || !groupId) return;
+
+    let loaded = false;
+
+    openBtn.addEventListener('click', async () => {
+      modal.classList.add('show');
+      if (loaded) return; // don't re-fetch/re-render on every open
+
+      try {
+        const { joinUrl } = await api.get(`/groups/${groupId}/invite`);
+        linkInput.value = joinUrl;
+
+        canvasWrap.innerHTML = '';
+        if (window.QRCode) {
+          // eslint-disable-next-line no-new
+          new QRCode(canvasWrap, { text: joinUrl, width: 200, height: 200 });
+        } else {
+          canvasWrap.innerHTML = '<span class="muted" style="font-size:.8rem; padding:16px;">QR library failed to load — use the link below instead.</span>';
+        }
+        loaded = true;
+      } catch (err) {
+        canvasWrap.innerHTML = '<span class="muted" style="font-size:.8rem; padding:16px;">Could not generate an invite link.</span>';
+        toast.error(err.message || 'Could not generate an invite link.');
+      }
+    });
+
+    const closeModal = () => modal.classList.remove('show');
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!linkInput.value) return;
+      try {
+        await navigator.clipboard.writeText(linkInput.value);
+        toast.success('Invite link copied.');
+      } catch (err) {
+        linkInput.select();
+        toast.info('Select and copy the link manually.');
+      }
+    });
+  }
+
+  function renderGroup(group) {
+    const { utils } = window.AISplitwise;
+    if (!group) return;
+
+    const titleEl = document.querySelector('h1');
+    if (titleEl && group.name) titleEl.textContent = group.name;
+
+    const expenseBody = document.querySelector('[data-list="group-expenses"]');
+    if (expenseBody && Array.isArray(group.expenses)) {
+      expenseBody.innerHTML = group.expenses.map((exp) => `
+        <tr>
+          <td><a href="edit-expense.html?id=${exp.id}"><strong>${exp.description}</strong></a><br>
+            <span class="muted" style="font-size:.78rem;">Paid by ${exp.paidBy} &middot; split ${exp.splitCount} ways</span></td>
+          <td class="amount" style="text-align:right;">${utils.formatCurrency(exp.amount)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Keep the "N EXPENSES / TOTAL ₹..." summary in sync with the actual expense list
+    // instead of the static demo numbers baked into the HTML.
+    const countEl = document.getElementById('expenseCount');
+    const totalEl = document.getElementById('expenseTotal');
+    if (Array.isArray(group.expenses)) {
+      const count = group.expenses.length;
+      const total = group.expenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
+      if (countEl) countEl.textContent = `${count} EXPENSE${count === 1 ? '' : 'S'}`;
+      if (totalEl) totalEl.textContent = `TOTAL ${utils.formatCurrency(total, group.currency)}`;
+    }
+
+    // Show the members actually added to this group instead of the demo badge list.
+    const membersBox = document.querySelector('[data-list="group-members"]');
+    if (membersBox && Array.isArray(group.members)) {
+      membersBox.innerHTML = group.members.map((m) => `<span class="badge">${m.name}</span>`).join('');
+    }
+
+    const balanceBox = document.querySelector('[data-list="group-balances"]');
+    if (balanceBox && Array.isArray(group.balances)) {
+      balanceBox.innerHTML = group.balances.map((b, i, arr) => `
+        <div class="flex between center">
+          <div class="flex gap-12 center"><span class="avatar" style="background:var(--forest); color:#fff;">${utils.getInitials(b.name)}</span><span>${b.name}</span></div>
+          <div class="flex gap-12 center">
+            <span class="amount ${b.netAmount >= 0 ? 'amount-owed' : 'amount-owe'}">
+              ${b.netAmount === 0 ? 'settled up' : (b.netAmount > 0 ? `owes you ${utils.formatCurrency(b.netAmount)}` : `you owe ${utils.formatCurrency(Math.abs(b.netAmount))}`)}
+            </span>
+            ${b.netAmount < 0 ? `<button type="button" class="btn btn-ghost btn-sm pay-upi-btn" data-user-id="${b.userId}" data-name="${b.name}" data-amount="${Math.abs(b.netAmount)}" data-upi-id="${b.upiId || ''}">Pay via UPI</button>` : ''}
+          </div>
+        </div>
+        ${i < arr.length - 1 ? '<hr class="divider-dash">' : ''}
+      `).join('');
+    }
+  }
+})();

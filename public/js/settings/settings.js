@@ -1,0 +1,64 @@
+/**
+ * settings/settings.js — wires up views/settings.html
+ * Persists notification toggles, currency/language preferences and
+ * two-factor auth as soon as they're changed (no separate save button
+ * in the current markup), and handles the danger-zone delete flow.
+ */
+(function () {
+  document.addEventListener('DOMContentLoaded', () => {
+    const { auth, api, toast, loader } = window.AISplitwise;
+    auth.requireAuth();
+
+    // Every toggle row is: <div class="flex between center"><span>Label</span><label><input type="checkbox">
+    document.querySelectorAll('input[type="checkbox"]').forEach((box) => {
+      const label = box.closest('.flex.between')?.querySelector('span')?.textContent?.trim() || 'preference';
+      box.addEventListener('change', async () => {
+        try {
+          await api.patch('/users/me/settings', { [slug(label)]: box.checked });
+          toast.success(`${label} ${box.checked ? 'enabled' : 'disabled'}.`);
+        } catch (err) {
+          box.checked = !box.checked; // revert on failure
+          toast.error(err.message || `Could not update "${label}".`);
+        }
+      });
+    });
+
+    document.querySelectorAll('select').forEach((select) => {
+      const labelEl = select.closest('.field')?.querySelector('label');
+      const label = labelEl ? labelEl.textContent.trim() : 'preference';
+      select.addEventListener('change', async () => {
+        try {
+          await api.patch('/users/me/settings', { [slug(label)]: select.value });
+          toast.success(`${label} updated.`);
+        } catch (err) {
+          toast.error(err.message || `Could not update "${label}".`);
+        }
+      });
+    });
+
+    const deleteBtn = Array.from(document.querySelectorAll('button')).find(b => /delete account/i.test(b.textContent));
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', async () => {
+        const confirmed = confirm('This permanently deletes your account and all data. Are you sure?');
+        if (!confirmed) return;
+        const typed = prompt('Type DELETE to confirm.');
+        if (typed !== 'DELETE') { toast.info('Account deletion cancelled.'); return; }
+
+        loader.show('Deleting account…');
+        try {
+          await api.del('/users/me');
+          toast.success('Account deleted.');
+          auth.logout('index.html');
+        } catch (err) {
+          toast.error(err.message || 'Could not delete your account.');
+        } finally {
+          loader.hide();
+        }
+      });
+    }
+  });
+
+  function slug(label) {
+    return label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  }
+})();

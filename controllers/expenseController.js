@@ -1,0 +1,163 @@
+const Expense = require('../models/Expense');
+const Group = require('../models/Group');
+const Budget = require('../models/Budget');
+const notificationController = require('./notificationController');
+const { catchAsync, AppError, buildEqualSplits } = require('../utils/helpers');
+
+// POST /api/expenses
+exports.addExpense = catchAsync(async (req, res, next) => {
+  const { description, amount, date, groupId, category, paidBy, splitType } = req.body;
+
+  if (!description || !amount || !groupId) {
+    return next(new AppError('Description, amount and group are required.', 400));
+  }
+  if (Number(amount) <= 0) {
+    return next(new AppError('Amount must be greater than zero.', 400));
+  }
+
+  const group = await Group.findOne({ _id: groupId, 'members.user': req.user.id });
+  if (!group) return next(new AppError('Group not found.', 404));
+
+  const paidByUserId = paidBy && paidBy !== 'You' ? paidBy : req.user.id;
+  const splits = buildEqualSplits(amount, group.members.map((m) => m.user));
+
+  const expense = await Expense.create({
+    description,
+    amount,
+    date: date || Date.now(),
+    group: groupId,
+    category: category || 'Other',
+    paidBy: paidByUserId,
+    splitType: splitType || 'equally',
+    splits,
+    createdBy: req.user.id,
+  });
+
+  // let the rest of the group know a new expense was added
+  const notifyIds = group.members.map((m) => m.user.toString()).filter((id) => id !== req.user.id);
+  await Promise.all(
+    notifyIds.map((id) =>
+      notificationController.create({
+        user: id,
+        title: `New expense in "${group.name}"`,
+        subtitle: `${description} — ₹${Number(amount).toFixed(0)}`,
+        iconText: '₹',
+        color: '#2D6A4F',
+      })
+    )
+  );
+
+  // check whether this expense just pushed the group over its monthly budget
+  const budget = await Budget.findOne({ group: groupId });
+  if (budget) {
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+
+    const spentAgg = await Expense.aggregate([
+      { $match: { group: group._id, date: { $gte: startOfMonth } } },
+      { $group: { _id: null, total: { $sum: '$amount' } } },
+    ]);
+    const totalSpent = spentAgg[0] ? spentAgg[0].total : 0;
+    const spentBeforeThis = totalSpent - Number(amount);
+    const limit = budget.monthlyLimit;
+
+    const justCrossedLimit = totalSpent > limit && spentBeforeThis <= limit;
+    const justCrossed80 = budget.alertAt80Percent && !justCrossedLimit
+      && totalSpent >= limit * 0.8 && spentBeforeThis < limit * 0.8;
+
+    if (justCrossedLimit || justCrossed80) {
+      const allMemberIds = group.members.map((m) => m.user.toString());
+      await Promise.all(
+        allMemberIds.map((id) =>
+          notificationController.create({
+            user: id,
+            title: justCrossedLimit ? `Over budget in "${group.name}"` : `Nearing budget limit in "${group.name}"`,
+            subtitle: justCrossedLimit
+              ? `Spending has hit ₹${totalSpent.toFixed(0)}, past the ₹${limit} monthly limit.`
+              : `Spending has reached ₹${totalSpent.toFixed(0)} — 80% of the ₹${limit} monthly limit.`,
+            iconText: '!',
+            color: justCrossedLimit ? '#C1440E' : '#E3A008',
+          })
+        )
+      );
+    }
+  }
+
+  res.status(201).json(expense);
+});
+
+// GET /api/expenses?group=&category=&from=&to=&q=
+exports.getExpenses = catchAsync(async (req, res) => {
+  const { group, category, from, to, q } = req.query;
+
+  const userGroups = await Group.find({ 'members.user': req.user.id }).select('_id name');
+  const groupIds = userGroups.map((g) => g._id.toString());
+  const groupNameById = Object.fromEntries(userGroups.map((g) => [g._id.toString(), g.name]));
+
+  const filter = { group: { $in: group ? [group] : groupIds } };
+  if (category) filter.category = category;
+  if (from || to) {
+    filter.date = {};
+    if (from) filter.date.$gte = new Date(from);
+    if (to) filter.date.$lte = new Date(to);
+  }
+  if (q) filter.description = { $regex: q, $options: 'i' };
+
+  const expenses = await Expense.find(filter).populate('paidBy', 'name').sort({ date: -1 }).limit(200);
+
+  res.status(200).json(
+    expenses.map((exp) => ({
+      id: exp._id,
+      date: exp.date,
+      description: exp.description,
+      groupName: groupNameById[exp.group.toString()] || 'Group',
+      paidBy: exp.paidBy && exp.paidBy._id.toString() === req.user.id ? 'You' : (exp.paidBy ? exp.paidBy.name : 'Someone'),
+      amount: exp.amount,
+      category: exp.category,
+    }))
+  );
+});
+
+// GET /api/expenses/:id
+exports.getExpenseById = catchAsync(async (req, res, next) => {
+  const expense = await Expense.findById(req.params.id).populate('paidBy', 'name');
+  if (!expense) return next(new AppError('Expense not found.', 404));
+
+  res.status(200).json({
+    id: expense._id,
+    description: expense.description,
+    amount: expense.amount,
+    date: expense.date,
+    groupId: expense.group,
+    category: expense.category,
+    paidBy: expense.paidBy ? expense.paidBy._id : null,
+    splitType: expense.splitType,
+  });
+});
+
+// PUT /api/expenses/:id
+exports.updateExpense = catchAsync(async (req, res, next) => {
+  const { description, amount, date, groupId, category, paidBy, splitType } = req.body;
+
+  if (amount != null && Number(amount) <= 0) {
+    return next(new AppError('Amount must be greater than zero.', 400));
+  }
+
+  const expense = await Expense.findByIdAndUpdate(
+    req.params.id,
+    { description, amount, date, group: groupId, category, paidBy, splitType },
+    { new: true, runValidators: true, omitUndefined: true }
+  );
+  if (!expense) return next(new AppError('Expense not found.', 404));
+
+  res.status(200).json(expense);
+});
+
+// DELETE /api/expenses/:id
+exports.deleteExpense = catchAsync(async (req, res, next) => {
+  const expense = await Expense.findByIdAndDelete(req.params.id);
+  if (!expense) return next(new AppError('Expense not found.', 404));
+
+  res.status(200).json({ message: 'Expense deleted.' });
+});
