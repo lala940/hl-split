@@ -57,6 +57,7 @@
       try {
         const res = await api.post('/auth/register', { name, email, phone, password });
         auth.saveSession(res.token, res.user);
+        try { sessionStorage.setItem('hlsplit_just_authed', '1'); } catch (e) { /* ignore */ }
         toast.success('Account created — welcome to AI-Splitwise!');
         window.location.href = redirectAfterAuth();
       } catch (err) {

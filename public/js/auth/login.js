@@ -43,6 +43,7 @@
       try {
         const res = await api.post('/auth/login', { email, password });
         auth.saveSession(res.token, res.user);
+        try { sessionStorage.setItem('hlsplit_just_authed', '1'); } catch (e) { /* ignore */ }
         toast.success('Welcome back!');
         window.location.href = redirectAfterAuth();
       } catch (err) {
