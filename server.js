@@ -15,6 +15,7 @@ const morgan = require('morgan');
 const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const { startReminderScheduler } = require('./utils/reminderScheduler');
+const { startWeeklyDigestScheduler } = require('./utils/weeklyDigestScheduler');
 
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
@@ -98,6 +99,7 @@ const PORT = process.env.PORT || 3000;
 const server = app.listen(PORT, () => {
   console.log(`🚀  HL-Split API running on http://localhost:${PORT} (${process.env.NODE_ENV || 'development'})`);
   startReminderScheduler();
+  startWeeklyDigestScheduler();
 });
 
 // Wi-Fi IP nikalne ka logic

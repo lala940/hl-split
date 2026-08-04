@@ -22,6 +22,10 @@
     const form = document.querySelector('.auth-card form');
     if (!form) return;
 
+    const twoFactorForm = document.getElementById('twoFactorForm');
+    const backToLoginBtn = document.getElementById('backToLoginBtn');
+    let pendingUserId = null;
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = (document.getElementById('email') || {}).value?.trim() || '';
@@ -42,8 +46,16 @@
 
       try {
         const res = await api.post('/auth/login', { email, password });
+
+        if (res.requiresTwoFactor) {
+          pendingUserId = res.userId;
+          form.style.display = 'none';
+          if (twoFactorForm) twoFactorForm.style.display = 'block';
+          toast.info('Enter the verification code we emailed you.');
+          return;
+        }
+
         auth.saveSession(res.token, res.user);
-        try { sessionStorage.setItem('hlsplit_just_authed', '1'); } catch (e) { /* ignore */ }
         toast.success('Welcome back!');
         window.location.href = redirectAfterAuth();
       } catch (err) {
@@ -53,5 +65,40 @@
         if (submitBtn) submitBtn.disabled = false;
       }
     });
+
+    if (twoFactorForm) {
+      twoFactorForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const otp = (document.getElementById('twoFactorCode') || {}).value?.trim() || '';
+        if (!otp) {
+          toast.error('Enter the code we emailed you.');
+          return;
+        }
+
+        const submitBtn = twoFactorForm.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        loader.show('Verifying…');
+
+        try {
+          const res = await api.post('/auth/verify-2fa', { userId: pendingUserId, otp });
+          auth.saveSession(res.token, res.user);
+          toast.success('Welcome back!');
+          window.location.href = redirectAfterAuth();
+        } catch (err) {
+          toast.error(err.message || 'That code is incorrect or has expired.');
+        } finally {
+          loader.hide();
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      });
+    }
+
+    if (backToLoginBtn) {
+      backToLoginBtn.addEventListener('click', () => {
+        pendingUserId = null;
+        twoFactorForm.style.display = 'none';
+        form.style.display = 'block';
+      });
+    }
   });
 })();

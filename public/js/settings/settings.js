@@ -5,6 +5,23 @@
  * in the current markup), and handles the danger-zone delete flow.
  */
 (function () {
+  // The visible label text doesn't match the User.settings schema field
+  // names 1:1 (e.g. "Two-factor authentication" needs to save as
+  // twoFactorEnabled, not two_factor_authentication). Without this map,
+  // the generic slug() below produced a key the backend's Mongoose
+  // schema didn't recognise, so it was silently dropped on save —
+  // every toggle on this page looked like it worked but never actually
+  // persisted.
+  const SETTINGS_KEY_MAP = {
+    'Email notifications': 'emailNotifications',
+    'WhatsApp reminders': 'whatsappReminders',
+    'Weekly AI spending digest': 'weeklyDigest',
+    'Budget alerts': 'budgetAlerts',
+    'Two-factor authentication': 'twoFactorEnabled',
+    'Default currency': 'currency',
+    'Language': 'language',
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     const { auth, api, toast, loader } = window.AISplitwise;
     auth.requireAuth();
@@ -59,6 +76,6 @@
   });
 
   function slug(label) {
-    return label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    return SETTINGS_KEY_MAP[label] || label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
   }
 })();

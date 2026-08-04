@@ -7,6 +7,9 @@ const { validate, rules } = require('../middleware/validateMiddleware');
 
 router.use(protect); // every route below requires a logged-in user
 
+// POST /api/expenses/parse-voice
+router.post('/parse-voice', expenseController.parseVoiceExpense);
+
 // POST /api/expenses
 router.post('/', validate(rules.addExpense), expenseController.addExpense);
 

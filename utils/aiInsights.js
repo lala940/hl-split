@@ -18,10 +18,11 @@ const AI_SUMMARY_TIMEOUT_MS = 6000; // never let a slow/rate-limited Gemini call
  * @param {string} userId (currently unused directly — reserved for
  *   future per-user personalisation, e.g. "your" vs "the group's" spend)
  * @param {Array} groupIds group ids to include
+ * @param {Date} [since] start of the range (defaults to 6 months ago, used by the Spending Insights page)
  */
-async function computeSpendingData(userId, groupIds) {
+async function computeSpendingData(userId, groupIds, since) {
   const now = new Date();
-  const rangeStart = new Date(now.getFullYear(), now.getMonth() - 5, 1); // last 6 months
+  const rangeStart = since || new Date(now.getFullYear(), now.getMonth() - 5, 1); // last 6 months by default
 
   const expenses = await Expense.find({ group: { $in: groupIds }, date: { $gte: rangeStart } })
     .populate('paidBy', 'name')
@@ -31,7 +32,7 @@ async function computeSpendingData(userId, groupIds) {
   const byPerson = aggregateBy(expenses, (e) => (e.paidBy ? e.paidBy.name : 'Unknown'));
   const monthlyTrend = buildMonthlyTrend(expenses, rangeStart, now);
 
-  return { byCategory, byPerson, monthlyTrend };
+  return { byCategory, byPerson, monthlyTrend, expenseCount: expenses.length };
 }
 
 function aggregateBy(expenses, keyFn) {

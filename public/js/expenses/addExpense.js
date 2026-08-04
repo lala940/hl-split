@@ -10,6 +10,7 @@
     auth.requireAuth();
 
     prefillFromScan();
+    wireVoiceInput();
 
     const groupSelect = document.getElementById('group');
     const paidbySelect = document.getElementById('paidby');
@@ -56,6 +57,85 @@
       }
     });
   });
+
+  function wireVoiceInput() {
+    const btn = document.getElementById('voiceExpenseBtn');
+    if (!btn) return;
+
+    const { api, toast } = window.AISplitwise;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      btn.style.display = 'none'; // Firefox and some browsers don't support it — fall back to manual/receipt entry
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-IN'; // handles Hinglish reasonably well alongside English
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    const defaultLabel = btn.textContent;
+    let listening = false;
+
+    btn.addEventListener('click', () => {
+      if (listening) return;
+      try {
+        recognition.start();
+      } catch (err) {
+        toast.error('Could not start the microphone.');
+      }
+    });
+
+    recognition.addEventListener('start', () => {
+      listening = true;
+      btn.textContent = '🎙️ Listening…';
+      btn.disabled = true;
+    });
+
+    recognition.addEventListener('end', () => {
+      listening = false;
+      btn.textContent = defaultLabel;
+      btn.disabled = false;
+    });
+
+    recognition.addEventListener('error', (e) => {
+      if (e.error === 'not-allowed' || e.error === 'permission-denied') {
+        toast.error('Microphone access was blocked. Allow it in your browser settings to use voice entry.');
+      } else if (e.error === 'no-speech') {
+        toast.info("Didn't catch that — try again.");
+      } else {
+        toast.error('Voice input failed. Try again or fill the form manually.');
+      }
+    });
+
+    recognition.addEventListener('result', async (e) => {
+      const transcript = e.results[0][0].transcript;
+      if (!transcript) return;
+
+      btn.textContent = '✨ Understanding…';
+      try {
+        const parsed = await api.post('/expenses/parse-voice', { transcript });
+
+        const descEl = document.getElementById('desc');
+        const amountEl = document.getElementById('amount');
+        const categoryEl = document.getElementById('category');
+
+        if (descEl && parsed.description) descEl.value = parsed.description;
+        if (amountEl && parsed.amount) amountEl.value = parsed.amount;
+        if (categoryEl && parsed.category) {
+          const match = Array.from(categoryEl.options).find((o) => o.text === parsed.category);
+          if (match) categoryEl.value = match.value;
+        }
+
+        toast.success(`Heard: "${transcript}" — review and save below.`);
+      } catch (err) {
+        toast.error(err.message || 'Could not understand that. Try again or fill the form manually.');
+      } finally {
+        btn.textContent = defaultLabel;
+      }
+    });
+  }
 
   /** Replaces the placeholder <option>s with real groups from the API. Returns true if any were found. */
   async function populateGroupOptions(selectEl) {

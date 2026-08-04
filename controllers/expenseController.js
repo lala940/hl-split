@@ -3,6 +3,18 @@ const Group = require('../models/Group');
 const Budget = require('../models/Budget');
 const notificationController = require('./notificationController');
 const { catchAsync, AppError, buildEqualSplits } = require('../utils/helpers');
+const { parseVoiceExpense } = require('../utils/aiVoiceExpenseParser');
+
+// POST /api/expenses/parse-voice
+exports.parseVoiceExpense = catchAsync(async (req, res, next) => {
+  const { transcript } = req.body;
+  if (!transcript || !transcript.trim()) {
+    return next(new AppError('No speech text was provided.', 400));
+  }
+
+  const parsed = await parseVoiceExpense(transcript);
+  res.status(200).json(parsed);
+});
 
 // POST /api/expenses
 exports.addExpense = catchAsync(async (req, res, next) => {

@@ -441,7 +441,9 @@ tr:last-child td{border-bottom:none;}
     <div class="wrap-narrow">
       <span class="eyebrow">New entry</span>
       <h1 class="mt-8">Add an expense</h1>
-      <p>Log it manually, or <a href="receipt-scanner.html">scan a receipt</a> and let AI fill it in.</p>
+      <p>Log it manually, <a href="receipt-scanner.html">scan a receipt</a>, or
+        <button type="button" id="voiceExpenseBtn" class="btn btn-ghost btn-sm" style="vertical-align:middle;">🎤 Speak it</button>
+        and let AI fill it in.</p>
 
       <div class="perf-card mt-24"></div>
       <div class="receipt-card">
@@ -521,7 +523,6 @@ tr:last-child td{border-bottom:none;}
   <script src="/js/common/theme.js"></script>
   <script src="/js/common/i18n.js"></script>
   <script src="/js/common/auth.js"></script>
-  <script src="/js/common/voiceover.js"></script>
   <script src="/js/common/api.js"></script>
   <script src="/js/common/toast.js"></script>
   <script src="/js/common/loader.js"></script>

@@ -73,6 +73,48 @@ exports.login = catchAsync(async (req, res, next) => {
     return next(new AppError('Incorrect email or password.', 401));
   }
 
+  if (user.settings && user.settings.twoFactorEnabled) {
+    const otp = generateOTP();
+    user.twoFactorCode = otp;
+    user.twoFactorCodeExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
+    await user.save({ validateBeforeSave: false });
+
+    sendMail({
+      to: user.email,
+      subject: 'Your HL Split login code',
+      html: `<p>Your login verification code is <strong>${otp}</strong>. It expires in 10 minutes.</p>
+             <p>If this wasn't you, you can safely ignore this email — your account is still protected by your password.</p>`,
+    }).catch(() => { /* don't let a flaky mail server block the 2FA prompt from showing */ });
+
+    return res.status(200).json({ requiresTwoFactor: true, userId: user._id });
+  }
+
+  const token = signToken(user._id);
+  res.status(200).json({ token, user: toPublicUser(user) });
+});
+
+// POST /api/auth/verify-2fa
+exports.verifyTwoFactor = catchAsync(async (req, res, next) => {
+  const { userId, otp } = req.body;
+
+  if (!userId || !otp) {
+    return next(new AppError('A verification code is required.', 400));
+  }
+
+  const user = await User.findOne({
+    _id: userId,
+    twoFactorCode: otp,
+    twoFactorCodeExpires: { $gt: Date.now() },
+  });
+
+  if (!user) {
+    return next(new AppError('That code is incorrect or has expired.', 401));
+  }
+
+  user.twoFactorCode = undefined;
+  user.twoFactorCodeExpires = undefined;
+  await user.save({ validateBeforeSave: false });
+
   const token = signToken(user._id);
   res.status(200).json({ token, user: toPublicUser(user) });
 });

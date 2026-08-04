@@ -402,6 +402,20 @@ tr:last-child td{border-bottom:none;}
           </div>
           <button type="submit" class="btn btn-primary btn-block">Log in</button>
         </form>
+
+        <form id="twoFactorForm" style="display:none;">
+          <div class="field">
+            <span class="eyebrow">Two-factor authentication</span>
+            <h3 class="mt-8" style="font-size:1.05rem;">Enter your verification code</h3>
+            <p class="hint" style="margin-top:4px;">We've emailed a 6-digit code to your address. It expires in 10 minutes.</p>
+          </div>
+          <div class="field">
+            <label for="twoFactorCode">Verification code</label>
+            <input type="text" id="twoFactorCode" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Verify &amp; log in</button>
+          <button type="button" id="backToLoginBtn" class="btn btn-ghost btn-block mt-8">Back</button>
+        </form>
         <p class="mt-24" style="text-align:center; font-size:.85rem;">New to AI-Splitwise? <a href="register.html">Create an account</a></p>
       </div>
       <div class="perf-card-bottom"></div>
@@ -413,7 +427,6 @@ tr:last-child td{border-bottom:none;}
   <script src="/js/common/theme.js"></script>
   <script src="/js/common/i18n.js"></script>
   <script src="/js/common/auth.js"></script>
-  <script src="/js/common/voiceover.js"></script>
   <script src="/js/common/api.js"></script>
   <script src="/js/common/toast.js"></script>
   <script src="/js/common/loader.js"></script>

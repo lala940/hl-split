@@ -11,6 +11,9 @@ router.post('/register', validate(rules.register), authController.register);
 // POST /api/auth/login
 router.post('/login', validate(rules.login), authController.login);
 
+// POST /api/auth/verify-2fa
+router.post('/verify-2fa', authController.verifyTwoFactor);
+
 // POST /api/auth/forgot-password
 router.post('/forgot-password', validate(rules.forgotPassword), authController.forgotPassword);
 
