@@ -8,6 +8,16 @@ const Expense = require('../models/Expense');
 const model = require('../config/gemini');
 const { round2 } = require('./helpers');
 
+const GEMINI_TIMEOUT_MS = 8000;
+
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Gemini request timed out')), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 /** @param {string} groupId */
 async function predictBudget(groupId) {
   const monthlyTotals = await getLastNMonthsTotals(groupId, 4);
@@ -68,7 +78,7 @@ async function describeTrend(totals, predicted) {
       `₹${predicted.toFixed(0)} next month (${pctChange >= 0 ? '+' : ''}${pctChange}%). Write ONE short ` +
       `trend note (max 10 words, lower case, no trailing punctuation) like "up 12%, driven by dining out". ` +
       `Be plausible and generic about the cause since you don't know the category breakdown.`;
-    const result = await model.generateContent(prompt);
+    const result = await withTimeout(model.generateContent(prompt), GEMINI_TIMEOUT_MS);
     return result.response.text().trim() || fallback;
   } catch (err) {
     return fallback;

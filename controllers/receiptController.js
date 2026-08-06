@@ -18,6 +18,7 @@ exports.scanReceipt = catchAsync(async (req, res, next) => {
     date: parsed.date || Date.now(),
     items: parsed.items,
     total: parsed.total,
+    category: parsed.category,
   });
 
   res.status(200).json({
@@ -26,6 +27,7 @@ exports.scanReceipt = catchAsync(async (req, res, next) => {
     date: receipt.date,
     items: receipt.items,
     total: receipt.total,
+    category: receipt.category,
   });
 });
 

@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+  // Applied before first paint to avoid a flash of the light theme.
+  (function(){try{
+    var t = localStorage.getItem('hlsplit_theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}})();
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,6 +35,24 @@
   --font-body:'Work Sans',sans-serif;
   --font-mono:'IBM Plex Mono',monospace;
 }
+
+[data-theme="dark"]{
+  --ink:#E8ECE6;
+  --ink-soft:#9FAC9B;
+  --paper:#11241A;
+  --card:#16301F;
+  --forest:#3F8F63;
+  --forest-2:#5CBD86;
+  --gold:#F4C430;
+  --rust:#E2703F;
+  --line:#2A4634;
+  --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.35);
+}
+[data-theme="dark"] .navbar{ background:#0E2016; }
+[data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea{
+  background:var(--card); color:var(--ink); border-color:var(--line);
+}
+
 *{box-sizing:border-box;}
 html{scroll-behavior:smooth;}
 body{
@@ -394,11 +419,14 @@ tr:last-child td{border-bottom:none;}
             <li><a href="spending-insights.html" class="active">Spending insights</a></li>
             <li><a href="budget-prediction.html">Budget prediction</a></li>
             <li><a href="payment-reminder.html">Payment reminders</a></li>
+            <li><a href="financial-advisor.html">Financial advisor</a></li>
           </ul>
         </li>
         <li><a href="reports.html" class="">Reports</a></li>
       </ul>
       <div class="nav-right">
+        <button type="button" class="bell" data-theme-toggle aria-label="Toggle dark mode" style="border:none; font-size:1rem;">🌙</button>
+        <button type="button" class="bell" data-lang-toggle aria-label="Switch to Hindi" style="border:none; font-family:var(--font-mono); font-size:.72rem; font-weight:600;">हिं</button>
         <a href="notifications.html" class="bell" aria-label="Notifications">&#128276;<span class="dot"></span></a>
         <a href="profile.html" class="avatar" id="navAvatar">--</a>
       </div>
@@ -477,8 +505,9 @@ tr:last-child td{border-bottom:none;}
   </footer>
 
   <script src="/js/common/utils.js"></script>
+  <script src="/js/common/theme.js"></script>
+  <script src="/js/common/i18n.js"></script>
   <script src="/js/common/auth.js"></script>
-  <script src="/js/common/voiceover.js"></script>
   <script src="/js/common/api.js"></script>
   <script src="/js/common/toast.js"></script>
   <script src="/js/common/loader.js"></script>

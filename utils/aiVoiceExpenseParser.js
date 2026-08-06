@@ -8,6 +8,15 @@
 const model = require('../config/gemini');
 
 const CATEGORIES = ['Food & drink', 'Travel', 'Stay', 'Groceries', 'Utilities', 'Other'];
+const GEMINI_TIMEOUT_MS = 8000;
+
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Gemini request timed out')), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
 
 const PROMPT = `You are an expense-entry assistant. The user spoke a sentence describing an
 expense (it may be in English, Hindi, or a mix of both — "Hinglish"). Extract the details
@@ -27,7 +36,7 @@ async function parseVoiceExpense(transcript) {
 
   let raw;
   try {
-    const result = await model.generateContent([PROMPT, `Sentence: "${transcript}"`]);
+    const result = await withTimeout(model.generateContent([PROMPT, `Sentence: "${transcript}"`]), GEMINI_TIMEOUT_MS);
     raw = result.response.text();
   } catch (err) {
     console.error('[aiVoiceExpenseParser] Gemini call failed:', err?.status || err?.code || '', err?.message || err);

@@ -202,8 +202,13 @@
       const scanned = JSON.parse(raw);
       const descEl = document.getElementById('desc');
       const amountEl = document.getElementById('amount');
+      const categoryEl = document.getElementById('category');
       if (descEl && scanned.merchant) descEl.value = scanned.merchant;
       if (amountEl && scanned.total) amountEl.value = scanned.total;
+      if (categoryEl && scanned.category) {
+        const match = Array.from(categoryEl.options).find((o) => o.text === scanned.category);
+        if (match) categoryEl.value = match.value;
+      }
     } catch (e) {
       /* ignore malformed session data */
     } finally {

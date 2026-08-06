@@ -4,6 +4,7 @@ const Budget = require('../models/Budget');
 const notificationController = require('./notificationController');
 const { catchAsync, AppError, buildEqualSplits } = require('../utils/helpers');
 const { parseVoiceExpense } = require('../utils/aiVoiceExpenseParser');
+const { sendMail } = require('../utils/emailSender');
 
 // POST /api/expenses/parse-voice
 exports.parseVoiceExpense = catchAsync(async (req, res, next) => {
@@ -93,6 +94,30 @@ exports.addExpense = catchAsync(async (req, res, next) => {
           })
         )
       );
+
+      // Email too — but only members who still want email notifications.
+      const emailSubject = justCrossedLimit
+        ? `⚠️ "${group.name}" has gone over budget`
+        : `⚠️ "${group.name}" is nearing its budget`;
+      const emailBody = justCrossedLimit
+        ? `<p>Heads up — group spending in <strong>${group.name}</strong> just hit ₹${totalSpent.toFixed(0)}, ` +
+          `past the ₹${limit} monthly limit you set.</p>`
+        : `<p>Just a heads up — group spending in <strong>${group.name}</strong> has reached ₹${totalSpent.toFixed(0)}, ` +
+          `about 80% of the ₹${limit} monthly limit.</p>`;
+
+      Group.findById(groupId)
+        .populate('members.user', 'name email settings')
+        .then((populatedGroup) => {
+          if (!populatedGroup) return;
+          populatedGroup.members
+            .filter((m) => m.user && m.user.email && m.user.settings?.emailNotifications !== false)
+            .forEach((m) => {
+              sendMail({ to: m.user.email, subject: emailSubject, html: emailBody }).catch(() => {
+                /* a flaky mail server shouldn't affect the expense that was just saved */
+              });
+            });
+        })
+        .catch(() => { /* same — non-critical, don't let this affect the response already sent */ });
     }
   }
 

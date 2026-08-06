@@ -93,7 +93,7 @@ img{max-width:100%;}
 button{font-family:inherit;}
 :focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
 @media (prefers-reduced-motion: reduce){
-  * {animation:none !important; transition:none !important;}
+  *{animation:none !important; transition:none !important;}
 }
 
 /* ---------- layout shells ---------- */
@@ -137,18 +137,25 @@ main{padding:40px 0 80px;}
   height:64px;
 }
 .brand{
-  display:flex; align-items:center; gap:12px;
+  display:flex; align-items:center; gap:9px;
   font-family:var(--font-display);
-  font-weight:800; font-size:1.3rem;
+  font-weight:800; font-size:1.2rem;
   color:#fff; letter-spacing:.01em;
 }
 .brand:hover{text-decoration:none;}
-.brand .logo-img{
-  width:32px;
+.brand .mark{
+  width:28px;height:28px;border-radius:6px;
+  background:var(--gold); color:var(--forest);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono); font-weight:700; font-size:.85rem;
+  transform:rotate(-4deg);
+}
+.brand-logo{
   height:32px;
-  object-fit: cover;
-  border-radius: 6px;
-  background: #fff;
+  width:32px;
+  object-fit:cover;
+  border-radius:6px;
+  display:block;
 }
 .nav-links{display:flex; align-items:center; gap:26px; list-style:none; margin:0; padding:0;}
 .nav-links a{
@@ -234,7 +241,7 @@ main{padding:40px 0 80px;}
 }
 .landing-nav .wrap{display:flex; align-items:center; justify-content:space-between; height:72px;}
 .landing-nav .brand{color:var(--forest);}
-.landing-nav .brand .logo-img{background:var(--forest);}
+.landing-nav .brand .mark{background:var(--forest); color:#fff;}
 .landing-links{display:flex; gap:28px; list-style:none; margin:0; padding:0;}
 .landing-links a{color:var(--ink-soft); font-weight:500; font-size:.92rem;}
 .landing-links a:hover{color:var(--forest); text-decoration:none;}
@@ -361,7 +368,7 @@ tr:last-child td{border-bottom:none;}
 .between{justify-content:space-between;}
 .center{align-items:center;}
 .gap-8{gap:8px;} .gap-12{gap:12px;} .gap-16{gap:16px;} .gap-24{gap:24px;}
-.mt-8{margin-top:8px;} .mt-16{margin-top:16px;} .mt-32{margin-top:32px;}
+.mt-8{margin-top:8px;} .mt-16{margin-top:16px;} .mt-24{margin-top:24px;} .mt-32{margin-top:32px;}
 .mb-0{margin-bottom:0;}
 .muted{color:var(--ink-soft);}
 .divider-dash{border:none; border-top:1px dashed var(--line); margin:24px 0;}
@@ -402,11 +409,7 @@ tr:last-child td{border-bottom:none;}
 <body>
   <nav class="navbar">
     <div class="wrap">
-      <a href="dashboard.html" class="brand">
-        <!-- Added Logo here -->
-        <img src="Logo1.jpeg" alt="HL Split Logo" class="logo-img">
-        HL Split
-      </a>
+      <a href="dashboard.html" class="brand"><img src="Logo1.jpeg" alt="HL Split Logo" class="brand-logo">HL Split</a>
       <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">&#9776;</button>
       <ul class="nav-links" id="navLinks">
         <li><a href="dashboard.html" class="">Dashboard</a></li>
@@ -419,6 +422,7 @@ tr:last-child td{border-bottom:none;}
             <li><a href="spending-insights.html">Spending insights</a></li>
             <li><a href="budget-prediction.html">Budget prediction</a></li>
             <li><a href="payment-reminder.html">Payment reminders</a></li>
+            <li><a href="financial-advisor.html">Financial advisor</a></li>
           </ul>
         </li>
         <li><a href="reports.html" class="">Reports</a></li>
@@ -434,84 +438,45 @@ tr:last-child td{border-bottom:none;}
   <div class="navbar-perf"></div>
 
   <main>
-    <div class="wrap wrap-narrow">
-      <span class="stamp">Account</span>
+    <div class="wrap-narrow">
+      <span class="eyebrow">Preferences</span>
       <h1 class="mt-8">Settings</h1>
-      <p style="max-width:520px;">Manage notifications, preferences and security for your account.</p>
 
-      <h2 class="mt-32">Notifications</h2>
+      <h2 class="mt-24">Notifications</h2>
       <div class="card mt-16">
-        <div class="field flex between center">
-          <span>Email notifications</span>
-          <label class="checkbox-row"><input type="checkbox" checked></label>
-        </div>
+        <div class="flex between center"><span>Email notifications</span><label class="checkbox-row mb-0"><input type="checkbox" checked></label></div>
         <hr class="divider-dash">
-        <div class="field flex between center" style="margin-top:18px;">
-          <span>WhatsApp reminders</span>
-          <label class="checkbox-row"><input type="checkbox" checked></label>
-        </div>
+        <div class="flex between center"><span>WhatsApp reminders</span><label class="checkbox-row mb-0"><input type="checkbox" checked></label></div>
         <hr class="divider-dash">
-        <div class="field flex between center" style="margin-top:18px;">
-          <span>Weekly digest</span>
-          <label class="checkbox-row"><input type="checkbox" checked></label>
-        </div>
+        <div class="flex between center"><span>Weekly AI spending digest</span><label class="checkbox-row mb-0"><input type="checkbox" checked></label></div>
         <hr class="divider-dash">
-        <div class="field mb-0 flex between center" style="margin-top:18px;">
-          <span>Budget alerts</span>
-          <label class="checkbox-row"><input type="checkbox" checked></label>
-        </div>
+        <div class="flex between center"><span>Budget alerts</span><label class="checkbox-row mb-0"><input type="checkbox" checked></label></div>
       </div>
 
-      <h2 class="mt-32">Preferences</h2>
+      <h2 class="mt-24">Preferences</h2>
       <div class="card mt-16">
         <div class="field">
-          <label for="currencySelect">Currency</label>
-          <select id="currencySelect">
-            <option value="INR" selected>&#8377; INR &mdash; Indian Rupee</option>
-            <option value="USD">$ USD &mdash; US Dollar</option>
-            <option value="EUR">&euro; EUR &mdash; Euro</option>
-            <option value="GBP">&pound; GBP &mdash; British Pound</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="languageSelect">Language</label>
-          <select id="languageSelect">
-            <option value="English" selected>English</option>
-            <option value="Hindi">&#2361;&#2367;&#2306;&#2342;&#2368;</option>
-          </select>
+          <label for="currency">Default currency</label>
+          <select id="currency"><option>&#8377; INR &mdash; Indian Rupee</option><option>$ USD</option><option>&euro; EUR</option></select>
         </div>
         <div class="field mb-0">
-          <label for="reminderFreqSelect">Reminder frequency</label>
-          <select id="reminderFreqSelect">
-            <option value="Every 3 days until paid" selected>Every 3 days until paid</option>
-            <option value="Weekly">Weekly</option>
-            <option value="Only when overdue">Only when overdue</option>
-            <option value="Never (I'll send manually)">Never (I'll send manually)</option>
-          </select>
+          <label for="lang">Language</label>
+          <select id="lang"><option>English</option><option>&#2361;&#2367;&#2306;&#2342;&#2368;</option><option>&#2711;&#2753;&#2716;&#2736;&#2750;&#2724;&#2752;</option></select>
         </div>
       </div>
 
-      <h2 class="mt-32">Security</h2>
+      <h2 class="mt-24">Security</h2>
       <div class="card mt-16">
-        <div class="field mb-0 flex between center">
-          <span>Two-factor authentication</span>
-          <label class="checkbox-row"><input type="checkbox"></label>
-        </div>
+        <div class="flex between center"><span>Two-factor authentication</span><label class="checkbox-row mb-0"><input type="checkbox"></label></div>
         <hr class="divider-dash">
-        <div class="flex between center" style="margin-top:18px;">
-          <span class="muted">Password</span>
-          <a href="forgot-password.html" class="btn btn-ghost btn-sm">Change password</a>
-        </div>
+        <a href="forgot-password.html">Change password &rarr;</a>
       </div>
 
-      <h2 class="mt-32" style="color:var(--rust);">Danger zone</h2>
+      <h2 class="mt-24" style="color:var(--rust);">Danger zone</h2>
       <div class="card mt-16" style="border-color:var(--rust);">
-        <div class="flex between center">
-          <div>
-            <strong>Delete account</strong>
-            <p class="mb-0" style="font-size:.85rem;">Permanently removes your account and all associated data. This cannot be undone.</p>
-          </div>
-          <button type="button" class="btn btn-danger btn-sm">Delete account</button>
+        <div class="flex between center" style="flex-wrap:wrap; gap:12px;">
+          <div><strong>Delete account</strong><p class="mb-0 muted" style="font-size:.82rem;">Permanently remove your data. This can't be undone.</p></div>
+          <button class="btn btn-danger">Delete account</button>
         </div>
       </div>
     </div>
@@ -519,8 +484,8 @@ tr:last-child td{border-bottom:none;}
 
   <footer class="app-footer">
     <div class="wrap">
-      <span class="mono">HL-SPLIT &middot; LEDGER v1.0</span>
-      <span>&copy; 2026 HL Split &middot; <a href="about.html">About</a> &middot; <a href="contact.html">Contact</a> &middot; <a href="settings.html">Settings</a></span>
+      <span class="mono">AI-SPLITWISE &middot; LEDGER v1.0</span>
+      <span>&copy; 2026 AI-Splitwise &middot; <a href="about.html">About</a> &middot; <a href="contact.html">Contact</a> &middot; <a href="settings.html">Settings</a></span>
     </div>
   </footer>
 
@@ -528,7 +493,6 @@ tr:last-child td{border-bottom:none;}
   <script src="/js/common/theme.js"></script>
   <script src="/js/common/i18n.js"></script>
   <script src="/js/common/auth.js"></script>
-  <script src="/js/common/voiceover.js"></script>
   <script src="/js/common/api.js"></script>
   <script src="/js/common/toast.js"></script>
   <script src="/js/common/loader.js"></script>

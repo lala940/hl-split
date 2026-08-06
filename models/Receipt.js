@@ -37,6 +37,11 @@ const receiptSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
+    category: {
+      type: String,
+      enum: ['Food & drink', 'Travel', 'Stay', 'Groceries', 'Utilities', 'Other'],
+      default: 'Other',
+    },
     linkedExpense: {
       // set once this scan is turned into an actual Expense via addExpense
       type: mongoose.Schema.Types.ObjectId,

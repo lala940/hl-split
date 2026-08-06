@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+  // Applied before first paint to avoid a flash of the light theme.
+  (function(){try{
+    var t = localStorage.getItem('hlsplit_theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}})();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <title>Financial advisor &middot; HL Split</title>
+  <style>
+/* ============================================================
+   AI-Splitwise design system — "Ledger & Receipt" theme
+   ============================================================ */
+:root{
+  --ink:#1A1E1B;
+  --ink-soft:#586158;
+  --paper:#EFF2ED;
+  --card:#FFFFFF;
+  --forest:#1B4332;
+  --forest-2:#2D6A4F;
+  --gold:#E3A008;
+  --rust:#C1440E;
+  --line:#D8D3C4;
+  --radius:14px;
+  --shadow:0 1px 2px rgba(27,67,50,.06), 0 8px 24px rgba(27,67,50,.07);
+  --font-display:'Fraunces',serif;
+  --font-body:'Work Sans',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+}
+
+[data-theme="dark"]{
+  --ink:#E8ECE6;
+  --ink-soft:#9FAC9B;
+  --paper:#11241A;
+  --card:#16301F;
+  --forest:#3F8F63;
+  --forest-2:#5CBD86;
+  --gold:#F4C430;
+  --rust:#E2703F;
+  --line:#2A4634;
+  --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.35);
+}
+[data-theme="dark"] .navbar{ background:#0E2016; }
+[data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea{
+  background:var(--card); color:var(--ink); border-color:var(--line);
+}
+
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:var(--paper);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(27,67,50,.06) 1px, transparent 0);
+  background-size:22px 22px;
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:15.5px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{
+  font-family:var(--font-display);
+  color:var(--forest);
+  margin:0 0 .4em;
+  line-height:1.15;
+  font-weight:700;
+}
+h1{font-size:clamp(1.9rem,3vw,2.7rem); font-weight:800;}
+h2{font-size:clamp(1.4rem,2.2vw,1.9rem);}
+h3{font-size:1.15rem;}
+p{margin:0 0 1em; color:var(--ink-soft);}
+a{color:var(--forest-2); text-decoration:none;}
+a:hover{text-decoration:underline;}
+.mono{font-family:var(--font-mono);}
+.eyebrow{
+  font-family:var(--font-mono);
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  font-size:.72rem;
+  color:var(--forest-2);
+  font-weight:600;
+}
+img{max-width:100%;}
+button{font-family:inherit;}
+:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+@media (prefers-reduced-motion: reduce){
+  * {animation:none !important; transition:none !important;}
+}
+
+/* ---------- layout shells ---------- */
+.wrap{max-width:1120px; margin:0 auto; padding:0 28px;}
+.wrap-narrow{max-width:720px; margin:0 auto; padding:0 24px;}
+main{padding:40px 0 80px;}
+
+/* ---------- navbar (app shell) ---------- */
+.navbar{
+  background:var(--forest);
+  color:#fff;
+  position:sticky; top:0; z-index:50;
+}
+.navbar .wrap{
+  display:flex; align-items:center; justify-content:space-between;
+  height:64px;
+}
+.brand{
+  display:flex; align-items:center; gap:12px;
+  font-family:var(--font-display);
+  font-weight:800; font-size:1.3rem;
+  color:#fff; letter-spacing:.01em;
+}
+.brand:hover{text-decoration:none;}
+.brand .logo-img{
+  width:32px;
+  height:32px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #fff;
+}
+.nav-links{display:flex; align-items:center; gap:26px; list-style:none; margin:0; padding:0;}
+.nav-links a{
+  color:rgba(255,255,255,.78); font-size:.9rem; font-weight:500;
+  padding:6px 2px; border-bottom:2px solid transparent;
+}
+.nav-links a:hover, .nav-links a.active{
+  color:#fff; text-decoration:none; border-bottom-color:var(--gold);
+}
+.nav-dropdown{position:relative;}
+.nav-dropdown-toggle{
+  display:flex; align-items:center; gap:5px;
+  background:none; border:none; cursor:pointer;
+  font-family:var(--font-body);
+  color:rgba(255,255,255,.78); font-size:.9rem; font-weight:500;
+  padding:6px 2px; border-bottom:2px solid transparent;
+}
+.nav-dropdown-toggle .caret{font-size:.6rem; transition:transform .15s ease;}
+.nav-dropdown:hover .nav-dropdown-toggle,
+.nav-dropdown.open .nav-dropdown-toggle{
+  color:#fff; border-bottom-color:var(--gold);
+}
+.nav-dropdown-toggle.active{color:#fff; border-bottom-color:var(--gold);}
+.nav-dropdown.open .nav-dropdown-toggle .caret{transform:rotate(180deg);}
+.nav-dropdown-menu{
+  position:absolute; top:calc(100% + 14px); left:0;
+  background:var(--forest); border:1px solid rgba(255,255,255,.14);
+  border-radius:10px; box-shadow:var(--shadow);
+  list-style:none; margin:0; padding:6px; min-width:200px;
+  opacity:0; visibility:hidden; transform:translateY(6px);
+  transition:opacity .15s ease, transform .15s ease, visibility .15s ease;
+  z-index:30;
+}
+.nav-dropdown:hover .nav-dropdown-menu,
+.nav-dropdown.open .nav-dropdown-menu{
+  opacity:1; visibility:visible; transform:translateY(0);
+}
+.nav-dropdown-menu li{margin:0;}
+.nav-dropdown-menu a{
+  display:block; padding:9px 10px; border-radius:6px;
+  color:rgba(255,255,255,.85); font-size:.85rem; font-weight:500;
+  border-bottom:none;
+}
+.nav-dropdown-menu a:hover{background:rgba(255,255,255,.1); color:#fff; text-decoration:none;}
+.nav-dropdown-menu a.active{background:rgba(255,255,255,.1); color:#fff;}
+@media (max-width: 880px){
+  .nav-dropdown-menu{
+    position:static; opacity:1; visibility:visible; transform:none;
+    box-shadow:none; border:none; background:rgba(255,255,255,.04);
+    display:none; margin-top:4px; min-width:0;
+  }
+  .nav-dropdown.open .nav-dropdown-menu{display:block;}
+}
+.nav-right{display:flex; align-items:center; gap:14px;}
+.bell{
+  position:relative; width:34px; height:34px; border-radius:50%;
+  background:rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center;
+  color:#fff; font-size:1rem; cursor:pointer;
+}
+.bell .dot{
+  position:absolute; top:6px; right:7px; width:7px; height:7px; border-radius:50%;
+  background:var(--gold); border:1.5px solid var(--forest);
+}
+.avatar{
+  width:34px; height:34px; border-radius:50%;
+  background:var(--gold); color:var(--forest);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-weight:700; font-size:.8rem;
+  border:2px solid rgba(255,255,255,.3);
+}
+.nav-toggle{display:none; background:none; border:none; color:#fff; font-size:1.4rem; cursor:pointer;}
+.navbar-perf{
+  height:11px;
+  background-image:radial-gradient(circle at 6px 0, transparent 5.5px, var(--paper) 6px);
+  background-size:14px 11px; background-repeat:repeat-x; background-position:top left;
+  background-color:var(--forest);
+}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:11px 20px; border-radius:9px; border:1px solid transparent;
+  font-weight:600; font-size:.9rem; cursor:pointer;
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.btn:hover{text-decoration:none;}
+.btn:active{transform:translateY(1px);}
+.btn-primary{background:var(--forest); color:#fff;}
+.btn-primary:hover{background:var(--forest-2); color:#fff;}
+.btn-ghost{background:transparent; color:var(--forest); border-color:var(--line);}
+.btn-ghost:hover{background:var(--card); border-color:var(--forest);}
+.btn[disabled]{opacity:.5; cursor:not-allowed;}
+.btn-sm{padding:7px 14px; font-size:.8rem; border-radius:7px;}
+
+/* ---------- cards ---------- */
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:24px;
+}
+.stamp{
+  display:inline-flex; align-items:center; gap:5px;
+  font-family:var(--font-mono); font-size:.68rem; font-weight:600;
+  letter-spacing:.06em; text-transform:uppercase;
+  padding:4px 10px; border-radius:5px; border:1.5px solid currentColor;
+  transform:rotate(-2deg);
+}
+.stamp-ai{color:var(--forest-2);}
+
+/* ---------- forms ---------- */
+input[type=text]{
+  padding:11px 13px; border:1px solid var(--line); border-radius:8px;
+  background:var(--card); font-family:var(--font-body); font-size:.92rem; color:var(--ink);
+}
+input:focus{
+  outline:none; border-color:var(--forest-2); box-shadow:0 0 0 3px rgba(45,106,79,.14);
+}
+
+/* ---------- footer (app) ---------- */
+.app-footer{background:var(--forest); color:rgba(255,255,255,.65); margin-top:40px;}
+.app-footer .wrap{padding:22px 28px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:.78rem;}
+.app-footer a{color:rgba(255,255,255,.75);}
+
+/* ---------- misc utility ---------- */
+.flex{display:flex;}
+.between{justify-content:space-between;}
+.center{align-items:center;}
+.gap-8{gap:8px;} .gap-12{gap:12px;}
+.mt-8{margin-top:8px;} .mt-16{margin-top:16px;} .mt-24{margin-top:24px;}
+.muted{color:var(--ink-soft);}
+
+/* ---------- chat ---------- */
+.chat-card{
+  padding:0;
+  display:flex; flex-direction:column;
+  height:min(600px, 68vh);
+}
+.chat-log{
+  flex:1; overflow-y:auto; padding:24px;
+  display:flex; flex-direction:column; gap:14px;
+}
+.chat-msg{
+  max-width:78%; padding:12px 15px; border-radius:12px;
+  font-size:.92rem; line-height:1.5; white-space:pre-wrap;
+}
+.chat-msg.user{
+  align-self:flex-end; background:var(--forest); color:#fff; border-bottom-right-radius:3px;
+}
+.chat-msg.advisor{
+  align-self:flex-start; background:var(--paper); color:var(--ink);
+  border:1px solid var(--line); border-bottom-left-radius:3px;
+}
+.chat-msg.typing{color:var(--ink-soft); font-style:italic;}
+.chat-suggestions{
+  display:flex; flex-wrap:wrap; gap:8px; padding:0 24px 16px;
+}
+.chip{
+  font-family:var(--font-mono); font-size:.76rem; padding:7px 12px;
+  border:1px solid var(--line); border-radius:20px; background:var(--card);
+  color:var(--forest); cursor:pointer;
+}
+.chip:hover{background:var(--paper); border-color:var(--forest);}
+.chat-input-row{
+  display:flex; gap:10px; padding:16px; border-top:1px dashed var(--line);
+}
+.chat-input-row input{flex:1;}
+
+/* ---------- responsive ---------- */
+@media (max-width:720px){
+  .nav-links{
+    position:absolute; top:64px; left:0; right:0; background:var(--forest);
+    flex-direction:column; align-items:flex-start; padding:16px 28px; gap:16px;
+    display:none;
+  }
+  .nav-links.show{display:flex;}
+  .nav-toggle{display:block;}
+  .chat-msg{max-width:90%;}
+}
+
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="wrap">
+      <a href="dashboard.html" class="brand">
+        <img src="Logo1.jpeg" alt="HL Split Logo" class="logo-img">
+        HL Split
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">&#9776;</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="dashboard.html" class="">Dashboard</a></li>
+        <li><a href="groups.html" class="">Groups</a></li>
+        <li><a href="expense-history.html" class="">Expenses</a></li>
+        <li class="nav-dropdown" id="aiToolsDropdown">
+          <button type="button" class="nav-dropdown-toggle active">AI Tools <span class="caret">&#9662;</span></button>
+          <ul class="nav-dropdown-menu">
+            <li><a href="receipt-scanner.html">Receipt scanner</a></li>
+            <li><a href="spending-insights.html">Spending insights</a></li>
+            <li><a href="budget-prediction.html">Budget prediction</a></li>
+            <li><a href="payment-reminder.html">Payment reminders</a></li>
+            <li><a href="financial-advisor.html" class="active">Financial advisor</a></li>
+          </ul>
+        </li>
+        <li><a href="reports.html" class="">Reports</a></li>
+      </ul>
+      <div class="nav-right">
+        <button type="button" class="bell" data-theme-toggle aria-label="Toggle dark mode" style="border:none; font-size:1rem;">🌙</button>
+        <button type="button" class="bell" data-lang-toggle aria-label="Switch to Hindi" style="border:none; font-family:var(--font-mono); font-size:.72rem; font-weight:600;">हिं</button>
+        <a href="notifications.html" class="bell" aria-label="Notifications">&#128276;<span class="dot"></span></a>
+        <a href="profile.html" class="avatar" id="navAvatar">--</a>
+      </div>
+    </div>
+  </nav>
+  <div class="navbar-perf"></div>
+
+  <main>
+    <div class="wrap-narrow">
+      <span class="stamp stamp-ai">AI tool</span>
+      <h1 class="mt-8">Financial advisor</h1>
+      <p>Ask about your real spending — grounded in your actual groups, expenses and balances. Not generic advice.</p>
+
+      <div class="card chat-card mt-24">
+        <div class="chat-log" id="chatLog">
+          <div class="chat-msg advisor">Hi! I can see your spending across your groups. Ask me things like "where's most of my money going?" or "am I close to any budget limits?"</div>
+        </div>
+      </div>
+      <div class="chat-suggestions" id="chatSuggestions">
+        <button type="button" class="chip">Where is most of my money going?</button>
+        <button type="button" class="chip">Am I close to any budget limits?</button>
+        <button type="button" class="chip">How can I cut my spending this month?</button>
+        <button type="button" class="chip">Who owes me the most right now?</button>
+      </div>
+      <form id="chatForm" class="chat-input-row" style="border-top:none; padding:0; margin-top:12px;">
+        <input type="text" id="chatInput" placeholder="Ask about your spending&hellip;" autocomplete="off">
+        <button type="submit" class="btn btn-primary" id="chatSendBtn">Send</button>
+      </form>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <div class="wrap">
+      <span class="mono">HL-SPLIT &middot; LEDGER v1.0</span>
+      <span>&copy; 2026 HL Split &middot; <a href="about.html">About</a> &middot; <a href="contact.html">Contact</a> &middot; <a href="settings.html">Settings</a></span>
+    </div>
+  </footer>
+
+  <script src="/js/common/utils.js"></script>
+  <script src="/js/common/theme.js"></script>
+  <script src="/js/common/i18n.js"></script>
+  <script src="/js/common/auth.js"></script>
+  <script src="/js/common/api.js"></script>
+  <script src="/js/common/toast.js"></script>
+  <script src="/js/common/loader.js"></script>
+  <script src="/js/notifications/notification.js"></script>
+  <script src="/js/ai/financialAdvisor.js"></script>
+
+  <script>
+    var navToggle = document.getElementById('navToggle');
+    var navLinks = document.getElementById('navLinks');
+    if(navToggle){ navToggle.addEventListener('click', function(){ navLinks.classList.toggle('show'); }); }
+    var aiToolsDropdown = document.getElementById('aiToolsDropdown');
+    if(aiToolsDropdown){
+      var aiToolsBtn = aiToolsDropdown.querySelector('.nav-dropdown-toggle');
+      aiToolsBtn.addEventListener('click', function(e){
+        e.stopPropagation();
+        aiToolsDropdown.classList.toggle('open');
+      });
+      document.addEventListener('click', function(e){
+        if(!aiToolsDropdown.contains(e.target)){ aiToolsDropdown.classList.remove('open'); }
+      });
+    }
+  </script>
+
+</body>
+</html>
