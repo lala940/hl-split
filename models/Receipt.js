@@ -3,7 +3,10 @@ const mongoose = require('mongoose');
 const receiptItemSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
-    price: { type: Number, required: true, min: 0 },
+    // No min:0 here — a line item can legitimately be negative
+    // (e.g. "Discount (TUITION FEES): -1950" on a fee receipt).
+    // Only the receipt's overall total is required to be non-negative.
+    price: { type: Number, required: true },
   },
   { _id: false }
 );
