@@ -4,6 +4,7 @@ const Budget = require('../models/Budget');
 const notificationController = require('./notificationController');
 const { catchAsync, AppError, buildEqualSplits } = require('../utils/helpers');
 const { parseVoiceExpense } = require('../utils/aiVoiceExpenseParser');
+const { parseSearchQuery } = require('../utils/aiExpenseSearch');
 const { sendMail } = require('../utils/emailSender');
 
 // POST /api/expenses/parse-voice
@@ -15,6 +16,62 @@ exports.parseVoiceExpense = catchAsync(async (req, res, next) => {
 
   const parsed = await parseVoiceExpense(transcript);
   res.status(200).json(parsed);
+});
+
+// GET /api/expenses/search?q=<natural language query>&group=<optional id>
+// Natural Language Expense Search — turns a free-text query like
+// "food expenses over 500 last month paid by Rahul" into structured
+// filters, then runs the same query the regular expense list uses.
+exports.searchExpenses = catchAsync(async (req, res, next) => {
+  const { q, group } = req.query;
+  if (!q || !q.trim()) {
+    return next(new AppError('A search query is required.', 400));
+  }
+
+  const userGroups = await Group.find({ 'members.user': req.user.id }).populate('members.user', 'name');
+  const groupIds = userGroups.map((g) => g._id.toString());
+  const groupNameById = Object.fromEntries(userGroups.map((g) => [g._id.toString(), g.name]));
+
+  const scopedGroups = group ? userGroups.filter((g) => g._id.toString() === group) : userGroups;
+  const memberNames = Array.from(
+    new Set(scopedGroups.flatMap((g) => g.members.map((m) => m.user.name).filter(Boolean)))
+  );
+
+  const parsed = await parseSearchQuery(q.trim(), memberNames);
+
+  const filter = { group: { $in: group ? [group] : groupIds } };
+  if (parsed.category) filter.category = parsed.category;
+  if (parsed.minAmount != null || parsed.maxAmount != null) {
+    filter.amount = {};
+    if (parsed.minAmount != null) filter.amount.$gte = parsed.minAmount;
+    if (parsed.maxAmount != null) filter.amount.$lte = parsed.maxAmount;
+  }
+  if (parsed.from || parsed.to) {
+    filter.date = {};
+    if (parsed.from) filter.date.$gte = parsed.from;
+    if (parsed.to) filter.date.$lte = parsed.to;
+  }
+  if (parsed.keyword) filter.description = { $regex: parsed.keyword, $options: 'i' };
+
+  let expenses = await Expense.find(filter).populate('paidBy', 'name').sort({ date: -1 }).limit(200);
+
+  if (parsed.personName) {
+    expenses = expenses.filter((e) => e.paidBy && e.paidBy.name.toLowerCase() === parsed.personName.toLowerCase());
+  }
+
+  res.status(200).json({
+    query: q,
+    interpretedAs: parsed,
+    results: expenses.map((exp) => ({
+      id: exp._id,
+      date: exp.date,
+      description: exp.description,
+      groupName: groupNameById[exp.group.toString()] || 'Group',
+      paidBy: exp.paidBy && exp.paidBy._id.toString() === req.user.id ? 'You' : (exp.paidBy ? exp.paidBy.name : 'Someone'),
+      amount: exp.amount,
+      category: exp.category,
+    })),
+  });
 });
 
 // POST /api/expenses

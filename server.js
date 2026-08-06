@@ -28,6 +28,7 @@ const insightRoutes = require('./routes/insightRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const advisorRoutes = require('./routes/advisorRoutes');
+const goalRoutes = require('./routes/goalRoutes');
 
 connectDB();
 
@@ -68,6 +69,7 @@ app.use('/api/insights', insightRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/advisor', advisorRoutes);
+app.use('/api/goals', goalRoutes);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok', uptime: process.uptime() });

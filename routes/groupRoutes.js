@@ -29,6 +29,9 @@ router.get('/:id', restrictToGroupMember, groupController.getGroupById);
 // GET /api/groups/:id/invite — get (or create) this group's QR/invite link
 router.get('/:id/invite', restrictToGroupMember, groupController.getInviteLink);
 
+// GET /api/groups/:id/analyze — AI spending/fairness/settlement analysis
+router.get('/:id/analyze', restrictToGroupMember, groupController.analyzeGroup);
+
 // POST /api/groups/:id/invite/regenerate — issue a new invite code, invalidating the old QR
 router.post('/:id/invite/regenerate', restrictToGroupMember, groupController.regenerateInviteLink);
 

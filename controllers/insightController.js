@@ -1,6 +1,8 @@
 const Group = require('../models/Group');
+const Expense = require('../models/Expense');
 const { catchAsync } = require('../utils/helpers');
 const { computeSpendingData, generateSummaryText, fallbackSummaryText } = require('../utils/aiInsights');
+const { detectStatisticalAndDuplicateAnomalies, summarizeAnomalies } = require('../utils/aiAnomalyDetection');
 
 async function resolveGroupIds(req) {
   const { group: groupId } = req.query;
@@ -37,4 +39,23 @@ exports.getInsightsSummary = catchAsync(async (req, res) => {
   const summary = await generateSummaryText({ byCategory, monthlyTrend });
 
   res.status(200).json({ summary });
+});
+// GET /api/insights/anomalies
+// GET /api/insights/anomalies?group=<id>
+// Anomaly / fraud detection — flags statistically unusual amounts and
+// likely-duplicate entries across the user's (or one) group's expenses.
+exports.getAnomalies = catchAsync(async (req, res) => {
+  const groupIds = await resolveGroupIds(req);
+
+  const since = new Date();
+  since.setMonth(since.getMonth() - 3); // look at the last ~3 months of activity
+
+  const expenses = await Expense.find({ group: { $in: groupIds }, date: { $gte: since } })
+    .populate('paidBy', 'name')
+    .sort({ date: 1 });
+
+  const anomalies = detectStatisticalAndDuplicateAnomalies(expenses);
+  const summary = await summarizeAnomalies(anomalies);
+
+  res.status(200).json({ summary, count: anomalies.length, anomalies });
 });

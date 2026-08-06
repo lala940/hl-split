@@ -8,4 +8,8 @@ router.use(protect);
 
 router.post('/chat', advisorController.chat);
 
+// GET /api/advisor/savings-recommendations
+// GET /api/advisor/savings-recommendations?group=<id>
+router.get('/savings-recommendations', advisorController.getSavingsRecommendations);
+
 module.exports = router;

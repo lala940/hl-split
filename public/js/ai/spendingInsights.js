@@ -21,6 +21,14 @@
     } catch (err) {
       console.warn('Spending insights unavailable:', err.message);
     }
+
+    // Anomaly / fraud check — fetched separately so it doesn't block the numbers above.
+    api.get('/insights/anomalies')
+      .then(renderAnomalies)
+      .catch((err) => {
+        console.warn('Anomaly check unavailable:', err.message);
+        renderAnomaliesError();
+      });
   });
 
   function updateSummary(text) {
@@ -60,5 +68,48 @@
         `<div style="width:34px; background:var(--paper); border:1px solid var(--line); height:${Math.round((m.amount / max) * 100)}%;" title="${m.label}: ${utils.formatCurrency(m.amount)}"></div>`
       ).join('');
     }
+  }
+
+  function renderAnomalies(data) {
+    const { utils } = window.AISplitwise;
+    const container = document.querySelector('[data-list="anomalies"]');
+    const badge = document.querySelector('[data-anomaly-summary-badge]');
+    if (!container) return;
+
+    const anomalies = data && Array.isArray(data.anomalies) ? data.anomalies : [];
+
+    if (badge) {
+      badge.textContent = anomalies.length ? `${anomalies.length} flagged` : 'All clear';
+      badge.style.background = anomalies.length ? 'rgba(193,68,14,.12)' : 'rgba(45,106,79,.12)';
+      badge.style.color = anomalies.length ? 'var(--rust)' : 'var(--forest-2)';
+    }
+
+    const summaryHtml = data && data.summary
+      ? `<p class="mb-0" style="padding-bottom:14px; margin-bottom:14px; border-bottom:1px dashed var(--line);">${data.summary}</p>`
+      : '';
+
+    if (!anomalies.length) {
+      container.innerHTML = summaryHtml || `<p class="mb-0 muted" style="text-align:center; padding:20px 0;">Nothing unusual found.</p>`;
+      return;
+    }
+
+    const severityColor = { high: 'var(--rust)', medium: 'var(--gold)', low: 'var(--forest-2)' };
+    container.innerHTML = summaryHtml + anomalies.map((a, i, arr) => `
+      <div class="flex between center" style="gap:12px;">
+        <div>
+          <span class="stamp" style="color:${severityColor[a.severity] || 'var(--rust)'}; border-color:${severityColor[a.severity] || 'var(--rust)'};">${a.reasonCode === 'possible_duplicate' ? 'Possible duplicate' : 'Unusually high'}</span>
+          <p class="mt-8" style="margin-bottom:2px;">${a.description} <span class="hint">&middot; ${a.category} &middot; paid by ${a.paidBy}</span></p>
+          <p class="hint mb-0">${a.detail}</p>
+        </div>
+        <div class="amount" style="white-space:nowrap;">${utils.formatCurrency(a.amount)}</div>
+      </div>
+      ${i < arr.length - 1 ? '<hr class="divider-dash">' : ''}
+    `).join('');
+  }
+
+  function renderAnomaliesError() {
+    const container = document.querySelector('[data-list="anomalies"]');
+    if (!container) return;
+    container.innerHTML = `<p class="mb-0 muted" style="text-align:center; padding:20px 0;">Couldn't run the anomaly check right now. Try refreshing the page.</p>`;
   }
 })();

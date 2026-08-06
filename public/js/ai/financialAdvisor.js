@@ -74,5 +74,50 @@
         chip.addEventListener('click', () => sendMessage(chip.textContent));
       });
     }
+
+    loadSavingsRecommendations();
   });
+
+  async function loadSavingsRecommendations() {
+    const { api, utils } = window.AISplitwise;
+    const container = document.querySelector('[data-list="savings-recommendations"]');
+    if (!container) return;
+
+    try {
+      const data = await api.get('/advisor/savings-recommendations');
+      renderSavingsRecommendations(data);
+    } catch (err) {
+      container.innerHTML = `<p class="mb-0 muted" style="text-align:center; padding:20px 0;">Couldn't load savings recommendations right now.</p>`;
+    }
+  }
+
+  function renderSavingsRecommendations(data) {
+    const { utils } = window.AISplitwise;
+    const container = document.querySelector('[data-list="savings-recommendations"]');
+    if (!container) return;
+
+    const recs = data && Array.isArray(data.recommendations) ? data.recommendations : [];
+    const summaryHtml = data && data.summary
+      ? `<p class="mb-0" style="padding-bottom:14px; margin-bottom:14px; border-bottom:1px dashed var(--line);">${data.summary}</p>`
+      : '';
+
+    if (!recs.length) {
+      container.innerHTML = summaryHtml || `<p class="mb-0 muted" style="text-align:center; padding:20px 0;">Not enough spending history yet for personalised tips.</p>`;
+      return;
+    }
+
+    container.innerHTML = summaryHtml + recs.map((r, i, arr) => `
+      <div class="flex between center" style="gap:12px;">
+        <div>
+          <span class="badge">${r.category}</span>
+          <p class="mt-8 mb-0">${r.tip}</p>
+        </div>
+        <div style="text-align:right; white-space:nowrap;">
+          ${r.potentialMonthlySaving ? `<div class="amount amount-owed">save ~${utils.formatCurrency(r.potentialMonthlySaving)}/mo</div>` : ''}
+          ${r.currentSpend != null ? `<span class="hint">currently ${utils.formatCurrency(r.currentSpend)}</span>` : ''}
+        </div>
+      </div>
+      ${i < arr.length - 1 ? '<hr class="divider-dash">' : ''}
+    `).join('');
+  }
 })();

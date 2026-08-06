@@ -35,7 +35,71 @@
 
     wireInviteQr(groupId);
     wireUpiModal(groupId);
+    wireAnalyzeButton(groupId);
   });
+
+  function wireAnalyzeButton(groupId) {
+    const btn = document.getElementById('analyzeGroupBtn');
+    const card = document.getElementById('groupAnalysisCard');
+    if (!btn || !card) return;
+
+    const { api, toast, utils } = window.AISplitwise;
+    let loaded = false;
+
+    btn.addEventListener('click', async () => {
+      if (loaded && card.style.display !== 'none') {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'block';
+      card.innerHTML = `<p class="mb-0 muted" style="text-align:center; padding:20px 0;">Analyzing this group's spending&hellip;</p>`;
+      btn.disabled = true;
+
+      try {
+        const analysis = await api.get(`/groups/${groupId}/analyze`);
+        renderAnalysis(analysis);
+        loaded = true;
+      } catch (err) {
+        card.innerHTML = `<p class="mb-0 muted" style="text-align:center; padding:20px 0;">Couldn't analyze this group right now.</p>`;
+        toast.error(err.message || 'Analysis failed.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function renderAnalysis(a) {
+      const fairnessRows = (a.contributionFairness || []).map((f) => `
+        <div class="flex between center">
+          <span>${f.name}</span>
+          <span class="amount ${f.deviation > 0 ? 'amount-owed' : (f.deviation < 0 ? 'amount-owe' : '')}">
+            ${f.deviation > 0 ? `paid ${utils.formatCurrency(f.deviation)} more than fair share` : (f.deviation < 0 ? `paid ${utils.formatCurrency(Math.abs(f.deviation))} less than fair share` : 'exactly fair share')}
+          </span>
+        </div>
+      `).join('<hr class="divider-dash">');
+
+      const settlementRows = (a.settlementPlan || []).length
+        ? a.settlementPlan.map((t) => `<div class="flex between center"><span>${t.from} &rarr; ${t.to}</span><span class="amount">${utils.formatCurrency(t.amount)}</span></div>`).join('<hr class="divider-dash">')
+        : '<p class="mb-0 muted">Everyone is already settled up.</p>';
+
+      const categoryRows = (a.categories || []).slice(0, 5).map((c) => `<span class="badge">${c.name}: ${utils.formatCurrency(c.amount)}</span>`).join(' ');
+
+      card.innerHTML = `
+        <span class="stamp stamp-ai">AI group analysis</span>
+        <p class="mt-8" style="max-width:640px;">${a.narrative}</p>
+        <div class="grid grid-3 mt-16">
+          <div><span class="hint">Total spend</span><div class="amount-lg" style="font-size:1.4rem;">${utils.formatCurrency(a.totalSpend)}</div></div>
+          <div><span class="hint">Expenses logged</span><div class="amount-lg" style="font-size:1.4rem;">${a.expenseCount}</div></div>
+          <div><span class="hint">Most frequent payer</span><div class="amount-lg" style="font-size:1.4rem;">${a.mostFrequentPayer || '—'}</div></div>
+        </div>
+        <h3 class="mt-24">Category mix</h3>
+        <div class="flex gap-8 mt-8" style="flex-wrap:wrap;">${categoryRows || '<span class="muted">No categorised spend yet.</span>'}</div>
+        <h3 class="mt-24">Contribution fairness</h3>
+        ${fairnessRows || '<p class="mb-0 muted">Not enough data yet.</p>'}
+        <h3 class="mt-24">Suggested settlement (fewest payments)</h3>
+        ${settlementRows}
+      `;
+    }
+  }
 
   function wireUpiModal(groupId) {
     const { api, toast } = window.AISplitwise;

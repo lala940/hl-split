@@ -10,6 +10,10 @@ router.use(protect); // every route below requires a logged-in user
 // POST /api/expenses/parse-voice
 router.post('/parse-voice', expenseController.parseVoiceExpense);
 
+// GET /api/expenses/search?q=<natural language query>&group=<optional id>
+// (registered before "/:id" so the literal path "search" always wins)
+router.get('/search', expenseController.searchExpenses);
+
 // POST /api/expenses
 router.post('/', validate(rules.addExpense), expenseController.addExpense);
 

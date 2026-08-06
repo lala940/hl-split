@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Expense = require('../models/Expense');
 const notificationController = require('./notificationController');
 const { catchAsync, AppError, calculateGroupBalances } = require('../utils/helpers');
+const { analyzeGroupSpending, generateGroupNarrative } = require('../utils/aiGroupAnalyzer');
 
 // POST /api/groups
 exports.createGroup = catchAsync(async (req, res, next) => {
@@ -272,3 +273,25 @@ function buildJoinUrl(req, code) {
   const base = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
   return `${base}/join-group.html?code=${code}`;
 }
+// GET /api/groups/:id/analyze
+// AI Group Expense Analyzer — contribution fairness, category mix, and
+// the fewest-transactions way to settle everyone up, plus a short AI narrative.
+exports.analyzeGroup = catchAsync(async (req, res, next) => {
+  const group = await Group.findOne({ _id: req.params.id, 'members.user': req.user.id })
+    .populate('members.user', 'name');
+  if (!group) return next(new AppError('Group not found.', 404));
+
+  const expenses = await Expense.find({ group: group._id });
+  const unsettledExpenses = expenses.filter((e) => !e.settled);
+
+  const members = group.members.map((m) => ({ id: m.user._id, name: m.user.name }));
+  const balances = calculateGroupBalances(unsettledExpenses, members.map((m) => m.id)).map((b) => ({
+    ...b,
+    name: members.find((m) => m.id.toString() === b.userId.toString())?.name || 'Member',
+  }));
+
+  const analysis = analyzeGroupSpending({ name: group.name, members }, expenses, balances);
+  const narrative = await generateGroupNarrative(group.name, analysis);
+
+  res.status(200).json({ narrative, ...analysis });
+});

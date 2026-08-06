@@ -422,6 +422,7 @@ tr:last-child td{border-bottom:none;}
             <li><a href="receipt-scanner.html">Receipt scanner</a></li>
             <li><a href="spending-insights.html">Spending insights</a></li>
             <li><a href="budget-prediction.html">Budget prediction</a></li>
+            <li><a href="goal-planner.html">Goal planner</a></li>
             <li><a href="payment-reminder.html">Payment reminders</a></li>
             <li><a href="financial-advisor.html">Financial advisor</a></li>
           </ul>
@@ -446,6 +447,16 @@ tr:last-child td{border-bottom:none;}
           <h1 class="mt-8">Expense history</h1>
         </div>
         <a href="add-expense.html" class="btn btn-primary">+ Add expense</a>
+      </div>
+
+      <div class="card mt-24" style="padding:16px 20px;">
+        <span class="eyebrow">Ask in plain English</span>
+        <div class="flex gap-12 mt-8" style="flex-wrap:wrap; align-items:center;">
+          <input type="text" id="nlSearchInput" placeholder="e.g. food expenses over 500 last month paid by Rahul" style="flex:1; min-width:220px;">
+          <button type="button" class="btn btn-primary btn-sm" id="nlSearchBtn">✨ Ask AI</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="nlSearchClearBtn" style="display:none;">Clear AI search</button>
+        </div>
+        <p class="hint mt-8" id="nlSearchInterpreted" style="display:none;"></p>
       </div>
 
       <div class="card mt-24" style="padding:16px 20px;">
