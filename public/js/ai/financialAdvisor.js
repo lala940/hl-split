@@ -93,12 +93,13 @@
 
   function renderSavingsRecommendations(data) {
     const { utils } = window.AISplitwise;
+    const esc = utils.escapeHtml;
     const container = document.querySelector('[data-list="savings-recommendations"]');
     if (!container) return;
 
     const recs = data && Array.isArray(data.recommendations) ? data.recommendations : [];
     const summaryHtml = data && data.summary
-      ? `<p class="mb-0" style="padding-bottom:14px; margin-bottom:14px; border-bottom:1px dashed var(--line);">${data.summary}</p>`
+      ? `<p class="mb-0" style="padding-bottom:14px; margin-bottom:14px; border-bottom:1px dashed var(--line);">${esc(data.summary)}</p>`
       : '';
 
     if (!recs.length) {
@@ -109,8 +110,8 @@
     container.innerHTML = summaryHtml + recs.map((r, i, arr) => `
       <div class="flex between center" style="gap:12px;">
         <div>
-          <span class="badge">${r.category}</span>
-          <p class="mt-8 mb-0">${r.tip}</p>
+          <span class="badge">${esc(r.category)}</span>
+          <p class="mt-8 mb-0">${esc(r.tip)}</p>
         </div>
         <div style="text-align:right; white-space:nowrap;">
           ${r.potentialMonthlySaving ? `<div class="amount amount-owed">save ~${utils.formatCurrency(r.potentialMonthlySaving)}/mo</div>` : ''}

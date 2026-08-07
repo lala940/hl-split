@@ -7,8 +7,15 @@ const { catchAsync, AppError } = require('../utils/helpers');
 const { sendMail } = require('../utils/emailSender');
 const { generateOTP } = require('../utils/otpGenerator');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
+const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+
+if (!JWT_SECRET) {
+  // Fails loudly at boot instead of silently signing tokens with a
+  // guessable default — a leaked/predictable secret lets an attacker
+  // forge auth tokens for any user.
+  throw new Error('JWT_SECRET is not set. Add it to your .env before starting the server.');
+}
 
 function signToken(userId) {
   return jwt.sign({ id: userId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });

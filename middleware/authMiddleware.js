@@ -8,7 +8,10 @@ const User = require('../models/User');
 const Group = require('../models/Group');
 const { AppError } = require('./errorMiddleware');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET is not set. Add it to your .env before starting the server.');
+}
 
 /** Require a valid Bearer token. Rejects with 401 if missing/invalid. */
 exports.protect = async (req, res, next) => {

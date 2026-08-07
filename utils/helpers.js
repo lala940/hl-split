@@ -80,6 +80,17 @@ function round2(n) {
   return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 }
 
+/**
+ * Escapes regex metacharacters so user-supplied search text can be used
+ * safely inside a MongoDB $regex filter (e.g. expense search). Without
+ * this, a crafted input like "(a+)+$" can trigger catastrophic
+ * backtracking (ReDoS) and hang the request — or worse, the whole
+ * event loop, since Node's regex engine runs synchronously.
+ */
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function paginate(query, { page = 1, limit = 20 } = {}) {
   const skip = (Math.max(1, Number(page)) - 1) * Number(limit);
   return query.skip(skip).limit(Number(limit));
@@ -93,4 +104,5 @@ module.exports = {
   buildEqualSplits,
   paginate,
   round2,
+  escapeRegex,
 };

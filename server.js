@@ -11,9 +11,14 @@ const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
+const helmet = require('helmet');
+const compression = require('compression');
+const hpp = require('hpp');
+const mongoSanitize = require('express-mongo-sanitize');
 
 const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
+const { apiLimiter, authLimiter, aiLimiter } = require('./middleware/rateLimiter');
 const { startReminderScheduler } = require('./utils/reminderScheduler');
 const { startWeeklyDigestScheduler } = require('./utils/weeklyDigestScheduler');
 
@@ -30,14 +35,57 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const advisorRoutes = require('./routes/advisorRoutes');
 const goalRoutes = require('./routes/goalRoutes');
 
+// Fail fast in production if secrets are missing/left at their insecure
+// dev defaults — better to refuse to start than to run with a guessable
+// JWT signing key or no DB target.
+if (process.env.NODE_ENV === 'production') {
+  const missing = [];
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'dev_secret_change_me') missing.push('JWT_SECRET');
+  if (!process.env.MONGO_URI) missing.push('MONGO_URI');
+  if (missing.length) {
+    console.error(`❌  Refusing to start in production: missing/insecure env vars: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+}
+
 connectDB();
 
 const app = express();
 
+/* ------------------------------ trust proxy ------------------------------ */
+// Needed so req.ip (used by the rate limiters) reflects the real client IP
+// when running behind a reverse proxy / load balancer (Nginx, Render, etc.)
+// rather than the proxy's own address.
+app.set('trust proxy', 1);
+
 /* ------------------------------ core middleware ------------------------------ */
+app.use(
+  helmet({
+    // This app serves static HTML with inline <script> blocks (nav toggles,
+    // page wiring) and pulls Google Fonts — a strict default CSP would break
+    // both. Keep helmet's other protections (HSTS, no-sniff, frameguard,
+    // referrer policy, etc.) but scope the CSP to what this app actually uses.
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'self'"],
+      },
+    },
+    crossOriginEmbedderPolicy: false, // would block the Google Fonts stylesheet otherwise
+  })
+);
+app.use(compression()); // gzip responses — cheaper bandwidth & faster under load
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '50kb' })); // small cap — this API doesn't need large JSON bodies
+app.use(express.urlencoded({ extended: true, limit: '50kb' }));
+app.use(mongoSanitize()); // strips $/. operators from req.body/query/params — blocks NoSQL injection
+app.use(hpp()); // guards against ?a=1&a=2 style parameter pollution
 
 if (process.env.NODE_ENV !== 'test') {
   app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
@@ -58,17 +106,19 @@ function getInitials(name) {
 }
 
 /* ------------------------------ API routes ------------------------------ */
-app.use('/api/auth', authRoutes);
+app.use('/api', apiLimiter); // global ceiling on all API traffic, per IP
+
+app.use('/api/auth', authLimiter, authRoutes); // tighter limit — brute-force protection on login/register/OTP
 app.use('/api/users', userRoutes);
 app.use('/api/groups', groupRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/receipts', receiptRoutes);
 app.use('/api/budgets', budgetRoutes);
 app.use('/api/reminders', reminderRoutes);
-app.use('/api/insights', insightRoutes);
+app.use('/api/insights', aiLimiter, insightRoutes); // Gemini-backed — extra limit protects quota/latency
 app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
-app.use('/api/advisor', advisorRoutes);
+app.use('/api/advisor', aiLimiter, advisorRoutes); // Gemini-backed
 app.use('/api/goals', goalRoutes);
 
 app.get('/api/health', (req, res) => {

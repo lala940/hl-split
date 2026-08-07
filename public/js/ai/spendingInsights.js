@@ -72,6 +72,7 @@
 
   function renderAnomalies(data) {
     const { utils } = window.AISplitwise;
+    const esc = utils.escapeHtml;
     const container = document.querySelector('[data-list="anomalies"]');
     const badge = document.querySelector('[data-anomaly-summary-badge]');
     if (!container) return;
@@ -85,7 +86,7 @@
     }
 
     const summaryHtml = data && data.summary
-      ? `<p class="mb-0" style="padding-bottom:14px; margin-bottom:14px; border-bottom:1px dashed var(--line);">${data.summary}</p>`
+      ? `<p class="mb-0" style="padding-bottom:14px; margin-bottom:14px; border-bottom:1px dashed var(--line);">${esc(data.summary)}</p>`
       : '';
 
     if (!anomalies.length) {
@@ -98,8 +99,8 @@
       <div class="flex between center" style="gap:12px;">
         <div>
           <span class="stamp" style="color:${severityColor[a.severity] || 'var(--rust)'}; border-color:${severityColor[a.severity] || 'var(--rust)'};">${a.reasonCode === 'possible_duplicate' ? 'Possible duplicate' : 'Unusually high'}</span>
-          <p class="mt-8" style="margin-bottom:2px;">${a.description} <span class="hint">&middot; ${a.category} &middot; paid by ${a.paidBy}</span></p>
-          <p class="hint mb-0">${a.detail}</p>
+          <p class="mt-8" style="margin-bottom:2px;">${esc(a.description)} <span class="hint">&middot; ${esc(a.category)} &middot; paid by ${esc(a.paidBy)}</span></p>
+          <p class="hint mb-0">${esc(a.detail)}</p>
         </div>
         <div class="amount" style="white-space:nowrap;">${utils.formatCurrency(a.amount)}</div>
       </div>

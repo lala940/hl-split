@@ -60,8 +60,9 @@
     try {
       const groups = await api.get('/groups');
       if (Array.isArray(groups) && groups.length) {
+        const { utils } = window.AISplitwise;
         selectEl.innerHTML = '<option value="">Personal goal</option>' +
-          groups.map((g) => `<option value="${g.id}">${g.name}</option>`).join('');
+          groups.map((g) => `<option value="${utils.escapeHtml(g.id)}">${utils.escapeHtml(g.name)}</option>`).join('');
       }
     } catch (err) {
       /* leave the "Personal goal" default option in place */
@@ -83,6 +84,7 @@
 
   function renderGoals(goals) {
     const { utils } = window.AISplitwise;
+    const esc = utils.escapeHtml;
     const container = document.querySelector('[data-list="goals"]');
     if (!container) return;
 
@@ -95,11 +97,11 @@
       const pct = Math.min(100, Math.round((g.currentAmount / g.targetAmount) * 100));
       const achieved = g.status === 'achieved';
       return `
-        <div data-goal-id="${g.id}">
+        <div data-goal-id="${esc(g.id)}">
           <div class="flex between center">
             <div>
-              <span class="badge">${g.category}</span>
-              <h3 class="mt-8" style="margin-bottom:2px;">${g.title}${achieved ? ' &#9989;' : ''}</h3>
+              <span class="badge">${esc(g.category)}</span>
+              <h3 class="mt-8" style="margin-bottom:2px;">${esc(g.title)}${achieved ? ' &#9989;' : ''}</h3>
               <span class="hint">Target: ${new Date(g.targetDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
             </div>
             <div style="text-align:right;">
@@ -108,10 +110,10 @@
             </div>
           </div>
           <div class="progress mt-8"><span style="width:${pct}%; ${achieved ? 'background:var(--gold);' : ''}"></span></div>
-          <p class="hint mt-8 ai-plan-text" data-plan-for="${g.id}">Loading AI savings plan&hellip;</p>
+          <p class="hint mt-8 ai-plan-text" data-plan-for="${esc(g.id)}">Loading AI savings plan&hellip;</p>
           ${!achieved ? `<div class="flex gap-8 mt-8">
             <input type="number" placeholder="Add ₹" class="contribute-input" style="max-width:140px;">
-            <button type="button" class="btn btn-ghost btn-sm contribute-btn" data-goal-id="${g.id}">Add contribution</button>
+            <button type="button" class="btn btn-ghost btn-sm contribute-btn" data-goal-id="${esc(g.id)}">Add contribution</button>
           </div>` : ''}
         </div>
         ${i < arr.length - 1 ? '<hr class="divider-dash">' : ''}

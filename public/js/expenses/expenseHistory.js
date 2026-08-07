@@ -41,12 +41,13 @@
 
     function render(expenses) {
       if (!tableBody || !Array.isArray(expenses)) return;
+      const esc = utils.escapeHtml;
       tableBody.innerHTML = expenses.map((exp) => `
         <tr>
           <td class="mono">${utils.formatDate(exp.date, { day: '2-digit', month: 'short' })}</td>
-          <td>${exp.description}</td>
-          <td>${exp.groupName}</td>
-          <td>${exp.paidBy}</td>
+          <td>${esc(exp.description)}</td>
+          <td>${esc(exp.groupName)}</td>
+          <td>${esc(exp.paidBy)}</td>
           <td class="amount" style="text-align:right;">${utils.formatCurrency(exp.amount)}</td>
         </tr>
       `).join('') || '<tr><td colspan="5" class="empty">No expenses match these filters.</td></tr>';

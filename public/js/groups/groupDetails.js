@@ -68,9 +68,10 @@
     });
 
     function renderAnalysis(a) {
+      const esc = utils.escapeHtml;
       const fairnessRows = (a.contributionFairness || []).map((f) => `
         <div class="flex between center">
-          <span>${f.name}</span>
+          <span>${esc(f.name)}</span>
           <span class="amount ${f.deviation > 0 ? 'amount-owed' : (f.deviation < 0 ? 'amount-owe' : '')}">
             ${f.deviation > 0 ? `paid ${utils.formatCurrency(f.deviation)} more than fair share` : (f.deviation < 0 ? `paid ${utils.formatCurrency(Math.abs(f.deviation))} less than fair share` : 'exactly fair share')}
           </span>
@@ -78,18 +79,18 @@
       `).join('<hr class="divider-dash">');
 
       const settlementRows = (a.settlementPlan || []).length
-        ? a.settlementPlan.map((t) => `<div class="flex between center"><span>${t.from} &rarr; ${t.to}</span><span class="amount">${utils.formatCurrency(t.amount)}</span></div>`).join('<hr class="divider-dash">')
+        ? a.settlementPlan.map((t) => `<div class="flex between center"><span>${esc(t.from)} &rarr; ${esc(t.to)}</span><span class="amount">${utils.formatCurrency(t.amount)}</span></div>`).join('<hr class="divider-dash">')
         : '<p class="mb-0 muted">Everyone is already settled up.</p>';
 
-      const categoryRows = (a.categories || []).slice(0, 5).map((c) => `<span class="badge">${c.name}: ${utils.formatCurrency(c.amount)}</span>`).join(' ');
+      const categoryRows = (a.categories || []).slice(0, 5).map((c) => `<span class="badge">${esc(c.name)}: ${utils.formatCurrency(c.amount)}</span>`).join(' ');
 
       card.innerHTML = `
         <span class="stamp stamp-ai">AI group analysis</span>
-        <p class="mt-8" style="max-width:640px;">${a.narrative}</p>
+        <p class="mt-8" style="max-width:640px;">${esc(a.narrative)}</p>
         <div class="grid grid-3 mt-16">
           <div><span class="hint">Total spend</span><div class="amount-lg" style="font-size:1.4rem;">${utils.formatCurrency(a.totalSpend)}</div></div>
           <div><span class="hint">Expenses logged</span><div class="amount-lg" style="font-size:1.4rem;">${a.expenseCount}</div></div>
-          <div><span class="hint">Most frequent payer</span><div class="amount-lg" style="font-size:1.4rem;">${a.mostFrequentPayer || '—'}</div></div>
+          <div><span class="hint">Most frequent payer</span><div class="amount-lg" style="font-size:1.4rem;">${esc(a.mostFrequentPayer) || '—'}</div></div>
         </div>
         <h3 class="mt-24">Category mix</h3>
         <div class="flex gap-8 mt-8" style="flex-wrap:wrap;">${categoryRows || '<span class="muted">No categorised spend yet.</span>'}</div>
