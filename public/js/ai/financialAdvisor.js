@@ -5,6 +5,18 @@
  * questions have context.
  */
 (function () {
+  // Defensive fallback: if an older cached copy of common/utils.js (without
+  // escapeHtml) is being served, don't crash — fall back to an inline
+  // implementation so this still renders safely.
+  function safeEscapeHtml(str) {
+    const u = window.AISplitwise && window.AISplitwise.utils;
+    if (u && typeof u.escapeHtml === 'function') return u.escapeHtml(str);
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[ch]));
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const { auth, api, toast } = window.AISplitwise;
     auth.requireAuth();
@@ -93,7 +105,7 @@
 
   function renderSavingsRecommendations(data) {
     const { utils } = window.AISplitwise;
-    const esc = utils.escapeHtml;
+    const esc = safeEscapeHtml;
     const container = document.querySelector('[data-list="savings-recommendations"]');
     if (!container) return;
 

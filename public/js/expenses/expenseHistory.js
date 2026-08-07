@@ -4,6 +4,18 @@
  * expenses table, re-fetching from the API whenever a filter changes.
  */
 (function () {
+  // Defensive fallback: if an older cached copy of common/utils.js (without
+  // escapeHtml) is being served, don't crash — fall back to an inline
+  // implementation so search results still render safely.
+  function safeEscapeHtml(str) {
+    const u = window.AISplitwise && window.AISplitwise.utils;
+    if (u && typeof u.escapeHtml === 'function') return u.escapeHtml(str);
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[ch]));
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
     const { auth, api, toast, utils } = window.AISplitwise;
     auth.requireAuth();
@@ -41,7 +53,7 @@
 
     function render(expenses) {
       if (!tableBody || !Array.isArray(expenses)) return;
-      const esc = utils.escapeHtml;
+      const esc = safeEscapeHtml;
       tableBody.innerHTML = expenses.map((exp) => `
         <tr>
           <td class="mono">${utils.formatDate(exp.date, { day: '2-digit', month: 'short' })}</td>

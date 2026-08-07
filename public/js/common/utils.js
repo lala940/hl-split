@@ -72,6 +72,20 @@
     return Array.from((ctx || document).querySelectorAll(selector));
   }
 
+  /**
+   * Escapes HTML-significant characters so user-supplied text (expense
+   * descriptions, group/goal names, etc.) can be safely interpolated into
+   * innerHTML template strings without risking stored XSS — e.g. someone
+   * naming an expense "<img src=x onerror=...>" should never execute.
+   * Always run untrusted text through this before putting it in innerHTML.
+   */
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[ch]));
+  }
+
   window.AISplitwise = window.AISplitwise || {};
   window.AISplitwise.utils = {
     formatCurrency,
@@ -84,5 +98,6 @@
     getQueryParam,
     qs,
     qsa,
+    escapeHtml,
   };
 })();

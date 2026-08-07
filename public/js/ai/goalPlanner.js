@@ -4,6 +4,18 @@
  * and fetches the AI-generated monthly savings plan for each goal.
  */
 (function () {
+  // Defensive fallback: if an older cached copy of common/utils.js (without
+  // escapeHtml) is being served, don't crash — fall back to an inline
+  // implementation so this still renders safely.
+  function safeEscapeHtml(str) {
+    const u = window.AISplitwise && window.AISplitwise.utils;
+    if (u && typeof u.escapeHtml === 'function') return u.escapeHtml(str);
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[ch]));
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
     const { auth, api, toast, loader, utils } = window.AISplitwise;
     auth.requireAuth();
@@ -62,7 +74,7 @@
       if (Array.isArray(groups) && groups.length) {
         const { utils } = window.AISplitwise;
         selectEl.innerHTML = '<option value="">Personal goal</option>' +
-          groups.map((g) => `<option value="${utils.escapeHtml(g.id)}">${utils.escapeHtml(g.name)}</option>`).join('');
+          groups.map((g) => `<option value="${safeEscapeHtml(g.id)}">${safeEscapeHtml(g.name)}</option>`).join('');
       }
     } catch (err) {
       /* leave the "Personal goal" default option in place */
@@ -84,7 +96,7 @@
 
   function renderGoals(goals) {
     const { utils } = window.AISplitwise;
-    const esc = utils.escapeHtml;
+    const esc = safeEscapeHtml;
     const container = document.querySelector('[data-list="goals"]');
     if (!container) return;
 
