@@ -34,6 +34,7 @@ const reportRoutes = require('./routes/reportRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const advisorRoutes = require('./routes/advisorRoutes');
 const goalRoutes = require('./routes/goalRoutes');
+const whatsappRoutes = require('./routes/whatsappRoutes');
 
 // Fail fast in production if secrets are missing/left at their insecure
 // dev defaults — better to refuse to start than to run with a guessable
@@ -82,7 +83,10 @@ app.use(
 );
 app.use(compression()); // gzip responses — cheaper bandwidth & faster under load
 app.use(cors());
-app.use(express.json({ limit: '50kb' })); // small cap — this API doesn't need large JSON bodies
+app.use(express.json({
+  limit: '50kb', // small cap — this API doesn't need large JSON bodies
+  verify: (req, res, buf) => { req.rawBody = buf; }, // needed to verify WhatsApp's X-Hub-Signature-256 header
+}));
 app.use(express.urlencoded({ extended: true, limit: '50kb' }));
 app.use(mongoSanitize()); // strips $/. operators from req.body/query/params — blocks NoSQL injection
 app.use(hpp()); // guards against ?a=1&a=2 style parameter pollution
@@ -120,6 +124,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/advisor', aiLimiter, advisorRoutes); // Gemini-backed
 app.use('/api/goals', goalRoutes);
+app.use('/api/whatsapp', whatsappRoutes); // Meta calls this directly — no session, protected by its own verify-token + signature check
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok', uptime: process.uptime() });
