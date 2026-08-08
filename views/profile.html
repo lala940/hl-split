@@ -288,6 +288,16 @@ input[type=date], input[type=tel], select, textarea{
 
 .flex{display:flex;} .gap-12{gap:12px;}
 .mt-8{margin-top:8px;} .mt-16{margin-top:16px;} .mt-24{margin-top:24px;} .mb-0{margin-bottom:0;}
+/* extra-narrow phones (iPhone SE/mini, small Androids ~320-480px) —
+   keeps headings/spacing predictable instead of reflowing right at the
+   clamp()'s width-dependent boundary, which caused the layout to look
+   different across similarly-sized phones. */
+@media (max-width:480px){
+  .wrap, .wrap-narrow{padding:0 16px;}
+  h1{font-size:clamp(1.5rem,7vw,2rem); line-height:1.15;}
+  h2{font-size:clamp(1.2rem,5.5vw,1.5rem);}
+  .app-footer .wrap{padding:18px 16px;}
+}
   </style>
 </head>
 <body>

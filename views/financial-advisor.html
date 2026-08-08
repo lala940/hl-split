@@ -301,6 +301,17 @@ input:focus{
   .nav-toggle{display:block;}
   .chat-msg{max-width:90%;}
 }
+/* extra-narrow phones (iPhone SE/mini, small Androids ~320-480px) —
+   keeps headings/spacing predictable instead of reflowing right at the
+   clamp()'s width-dependent boundary, which caused the layout to look
+   different across similarly-sized phones. */
+@media (max-width:480px){
+  .wrap, .wrap-narrow{padding:0 16px;}
+  h1{font-size:clamp(1.5rem,7vw,2rem); line-height:1.15;}
+  h2{font-size:clamp(1.2rem,5.5vw,1.5rem);}
+  .app-footer .wrap{padding:18px 16px;}
+  .nav-links, .landing-links{padding:16px;}
+}
 
   </style>
 </head>
