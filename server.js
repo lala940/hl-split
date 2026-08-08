@@ -88,7 +88,15 @@ app.use(express.json({
   verify: (req, res, buf) => { req.rawBody = buf; }, // needed to verify WhatsApp's X-Hub-Signature-256 header
 }));
 app.use(express.urlencoded({ extended: true, limit: '50kb' }));
-app.use(mongoSanitize()); // strips $/. operators from req.body/query/params — blocks NoSQL injection
+// Strips $/. from req.body/query/params to block NoSQL injection — but Meta's
+// WhatsApp webhook verification legitimately uses dotted query keys like
+// "hub.mode" and "hub.verify_token", which mongoSanitize would silently
+// strip (since dots are also how it detects injection attempts). That path
+// doesn't touch the DB with user input anyway, so it's safe to skip there.
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/whatsapp')) return next();
+  mongoSanitize()(req, res, next);
+});
 app.use(hpp()); // guards against ?a=1&a=2 style parameter pollution
 
 if (process.env.NODE_ENV !== 'test') {
