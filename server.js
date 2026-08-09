@@ -34,7 +34,7 @@ const reportRoutes = require('./routes/reportRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const advisorRoutes = require('./routes/advisorRoutes');
 const goalRoutes = require('./routes/goalRoutes');
-const whatsappRoutes = require('./routes/whatsappRoutes');
+
 
 // Fail fast in production if secrets are missing/left at their insecure
 // dev defaults — better to refuse to start than to run with a guessable
