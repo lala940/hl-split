@@ -34,7 +34,7 @@ const reportRoutes = require('./routes/reportRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const advisorRoutes = require('./routes/advisorRoutes');
 const goalRoutes = require('./routes/goalRoutes');
-
+const whatsappRoutes = require('./routes/whatsappRoutes');
 
 // Fail fast in production if secrets are missing/left at their insecure
 // dev defaults — better to refuse to start than to run with a guessable
@@ -69,7 +69,7 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com'],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
         imgSrc: ["'self'", 'data:', 'blob:'],
@@ -88,7 +88,15 @@ app.use(express.json({
   verify: (req, res, buf) => { req.rawBody = buf; }, // needed to verify WhatsApp's X-Hub-Signature-256 header
 }));
 app.use(express.urlencoded({ extended: true, limit: '50kb' }));
-app.use(mongoSanitize()); // strips $/. operators from req.body/query/params — blocks NoSQL injection
+// Strips $/. from req.body/query/params to block NoSQL injection — but Meta's
+// WhatsApp webhook verification legitimately uses dotted query keys like
+// "hub.mode" and "hub.verify_token", which mongoSanitize would silently
+// strip (since dots are also how it detects injection attempts). That path
+// doesn't touch the DB with user input anyway, so it's safe to skip there.
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/whatsapp')) return next();
+  mongoSanitize()(req, res, next);
+});
 app.use(hpp()); // guards against ?a=1&a=2 style parameter pollution
 
 if (process.env.NODE_ENV !== 'test') {
@@ -124,7 +132,8 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/advisor', aiLimiter, advisorRoutes); // Gemini-backed
 app.use('/api/goals', goalRoutes);
- 
+app.use('/api/whatsapp', whatsappRoutes); // Meta calls this directly — no session, protected by its own verify-token + signature check
+
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok', uptime: process.uptime() });
 });
