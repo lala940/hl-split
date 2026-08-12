@@ -412,6 +412,23 @@ tr:last-child td{border-bottom:none;}
   .nav-links, .landing-links{padding:16px;}
 }
 
+/* loading skeleton — shown until real data arrives from the API, so we
+   never flash placeholder/demo numbers before swapping to real ones. */
+.skeleton{
+  display:inline-block;
+  min-width:110px;
+  height:1.1em;
+  border-radius:4px;
+  color:transparent !important;
+  background:linear-gradient(90deg, rgba(120,120,120,.18) 25%, rgba(120,120,120,.32) 37%, rgba(120,120,120,.18) 63%);
+  background-size:400% 100%;
+  animation:skeleton-loading 1.4s ease infinite;
+}
+@keyframes skeleton-loading{
+  0%{background-position:100% 50%;}
+  100%{background-position:0 50%;}
+}
+
   </style>
 </head>
 <body>
@@ -461,54 +478,30 @@ tr:last-child td{border-bottom:none;}
       </div>
 
       <div class="grid grid-3 mt-24" data-list="groups-grid">
-        <a href="group-details.html" class="card" style="display:block; color:inherit;">
+        <div class="card">
           <div class="flex between center">
-            <h3 class="mb-0">Flatmates 2B</h3>
-            <span class="badge">4 members</span>
+            <span class="skeleton" style="min-width:120px;">&nbsp;</span>
+            <span class="skeleton" style="min-width:70px;">&nbsp;</span>
           </div>
-          <p class="mt-8">Rent, groceries, wifi &amp; the usual chaos.</p>
+          <p class="mt-8"><span class="skeleton" style="min-width:160px;">&nbsp;</span></p>
           <hr class="divider-dash">
           <div class="flex between center">
-            <span class="muted mono" style="font-size:.75rem;">YOU ARE OWED</span>
-            <span class="amount amount-owed">&#8377;2,100.00</span>
+            <span class="skeleton" style="min-width:90px;">&nbsp;</span>
+            <span class="skeleton" style="min-width:70px;">&nbsp;</span>
           </div>
-        </a>
-        <a href="group-details.html" class="card" style="display:block; color:inherit;">
+        </div>
+        <div class="card">
           <div class="flex between center">
-            <h3 class="mb-0">Goa Trip</h3>
-            <span class="badge">5 members</span>
+            <span class="skeleton" style="min-width:120px;">&nbsp;</span>
+            <span class="skeleton" style="min-width:70px;">&nbsp;</span>
           </div>
-          <p class="mt-8">April beach trip &mdash; stays, food, scooters.</p>
+          <p class="mt-8"><span class="skeleton" style="min-width:160px;">&nbsp;</span></p>
           <hr class="divider-dash">
           <div class="flex between center">
-            <span class="muted mono" style="font-size:.75rem;">YOU OWE</span>
-            <span class="amount amount-owe">&#8377;1,180.00</span>
+            <span class="skeleton" style="min-width:90px;">&nbsp;</span>
+            <span class="skeleton" style="min-width:70px;">&nbsp;</span>
           </div>
-        </a>
-        <a href="group-details.html" class="card" style="display:block; color:inherit;">
-          <div class="flex between center">
-            <h3 class="mb-0">Family</h3>
-            <span class="badge">6 members</span>
-          </div>
-          <p class="mt-8">Festivals, gifts and shared subscriptions.</p>
-          <hr class="divider-dash">
-          <div class="flex between center">
-            <span class="muted mono" style="font-size:.75rem;">YOU ARE OWED</span>
-            <span class="amount amount-owed">&#8377;2,150.00</span>
-          </div>
-        </a>
-        <a href="group-details.html" class="card" style="display:block; color:inherit;">
-          <div class="flex between center">
-            <h3 class="mb-0">Office Lunch Club</h3>
-            <span class="badge">8 members</span>
-          </div>
-          <p class="mt-8">Daily tiffin pool and Friday team lunches.</p>
-          <hr class="divider-dash">
-          <div class="flex between center">
-            <span class="muted mono" style="font-size:.75rem;">SETTLED UP</span>
-            <span class="amount">&#8377;0.00</span>
-          </div>
-        </a>
+        </div>
         <div class="card" style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; border-style:dashed;">
           <h3>Start a new group</h3>
           <p>For a trip, home or event.</p>

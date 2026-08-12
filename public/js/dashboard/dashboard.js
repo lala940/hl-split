@@ -24,18 +24,36 @@
       const summary = await api.get('/users/me/summary');
       renderSummary(summary);
     } catch (err) {
-      // Keep the static demo numbers on screen; just let the user know.
       console.warn('Dashboard summary unavailable:', err.message);
+      clearSkeletons(err.message);
     }
 
     try {
       const groups = await api.get('/groups');
       renderGroupsSnapshot(groups);
     } catch (err) {
-      // Keep the static demo groups on screen; just let the user know.
       console.warn('Groups snapshot unavailable:', err.message);
+      const listEl = document.querySelector('[data-list="groups-snapshot"]');
+      if (listEl) listEl.innerHTML = '<p class="muted" style="margin:0;">Couldn\'t load your groups. Try refreshing.</p>';
     }
   });
+
+  // If a summary fetch fails, stop the skeletons from spinning forever and
+  // show a clear, honest state instead of stale/placeholder numbers.
+  function clearSkeletons(message) {
+    ['summary-owed', 'summary-owe', 'summary-total'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('skeleton');
+      el.textContent = '—';
+    });
+    const insightEl = document.getElementById('ai-insight-text');
+    if (insightEl) insightEl.textContent = "Couldn't load insights right now.";
+    const activityList = document.querySelector('[data-list="recent-activity"]');
+    if (activityList) {
+      activityList.innerHTML = `<tr><td colspan="2" class="muted">Couldn't load recent activity. Try refreshing.</td></tr>`;
+    }
+  }
 
   function renderGroupsSnapshot(groups) {
     const { utils } = window.AISplitwise;
@@ -68,9 +86,18 @@
     const owedEl = document.getElementById('summary-owed');
     const oweEl = document.getElementById('summary-owe');
     const totalEl = document.getElementById('summary-total');
-    if (owedEl && summary.youAreOwed != null) owedEl.textContent = utils.formatCurrency(summary.youAreOwed);
-    if (oweEl && summary.youOwe != null) oweEl.textContent = utils.formatCurrency(summary.youOwe);
-    if (totalEl && summary.totalGroupSpend != null) totalEl.textContent = utils.formatCurrency(summary.totalGroupSpend);
+    if (owedEl && summary.youAreOwed != null) {
+      owedEl.textContent = utils.formatCurrency(summary.youAreOwed);
+      owedEl.classList.remove('skeleton');
+    }
+    if (oweEl && summary.youOwe != null) {
+      oweEl.textContent = utils.formatCurrency(summary.youOwe);
+      oweEl.classList.remove('skeleton');
+    }
+    if (totalEl && summary.totalGroupSpend != null) {
+      totalEl.textContent = utils.formatCurrency(summary.totalGroupSpend);
+      totalEl.classList.remove('skeleton');
+    }
 
     const activityList = document.querySelector('[data-list="recent-activity"]');
     if (activityList && Array.isArray(summary.recentActivity)) {

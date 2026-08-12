@@ -412,6 +412,23 @@ tr:last-child td{border-bottom:none;}
   .nav-links, .landing-links{padding:16px;}
 }
 
+/* loading skeleton — shown until real data arrives from the API, so we
+   never flash placeholder/demo numbers before swapping to real ones. */
+.skeleton{
+  display:inline-block;
+  min-width:110px;
+  height:1.1em;
+  border-radius:4px;
+  color:transparent !important;
+  background:linear-gradient(90deg, rgba(120,120,120,.18) 25%, rgba(120,120,120,.32) 37%, rgba(120,120,120,.18) 63%);
+  background-size:400% 100%;
+  animation:skeleton-loading 1.4s ease infinite;
+}
+@keyframes skeleton-loading{
+  0%{background-position:100% 50%;}
+  100%{background-position:0 50%;}
+}
+
   </style>
 </head>
 <body>
@@ -488,14 +505,11 @@ tr:last-child td{border-bottom:none;}
             <tr><th>Date</th><th>Description</th><th>Group</th><th>Paid by</th><th style="text-align:right;">Amount</th></tr>
           </thead>
           <tbody>
-            <tr><td class="mono">09 Jul</td><td>Grocery run &mdash; BigBasket</td><td>Flatmates 2B</td><td>You</td><td class="amount" style="text-align:right;">&#8377;620.00</td></tr>
-            <tr><td class="mono">07 Jul</td><td>Cab to airport</td><td>Goa Trip</td><td>Rohan Mehta</td><td class="amount" style="text-align:right;">&#8377;340.00</td></tr>
-            <tr><td class="mono">05 Jul</td><td>Beach shack dinner</td><td>Goa Trip</td><td>You</td><td class="amount" style="text-align:right;">&#8377;3,240.00</td></tr>
-            <tr><td class="mono">05 Jul</td><td>Scooter rental &times; 2</td><td>Goa Trip</td><td>Rohan Mehta</td><td class="amount" style="text-align:right;">&#8377;1,600.00</td></tr>
-            <tr><td class="mono">04 Jul</td><td>Sunset cruise tickets</td><td>Goa Trip</td><td>Aisha Khan</td><td class="amount" style="text-align:right;">&#8377;2,000.00</td></tr>
-            <tr><td class="mono">02 Jul</td><td>Netflix &amp; Prime split</td><td>Flatmates 2B</td><td>You</td><td class="amount" style="text-align:right;">&#8377;249.00</td></tr>
-            <tr><td class="mono">28 Jun</td><td>Diwali gift pool</td><td>Family</td><td>Meera Iyer</td><td class="amount" style="text-align:right;">&#8377;500.00</td></tr>
-            <tr><td class="mono">24 Jun</td><td>Resort stay, 2 nights</td><td>Goa Trip</td><td>You</td><td class="amount" style="text-align:right;">&#8377;2,580.00</td></tr>
+            <tr><td colspan="5"><span class="skeleton" style="min-width:100%;">&nbsp;</span></td></tr>
+            <tr><td colspan="5"><span class="skeleton" style="min-width:100%;">&nbsp;</span></td></tr>
+            <tr><td colspan="5"><span class="skeleton" style="min-width:100%;">&nbsp;</span></td></tr>
+            <tr><td colspan="5"><span class="skeleton" style="min-width:100%;">&nbsp;</span></td></tr>
+            <tr><td colspan="5"><span class="skeleton" style="min-width:100%;">&nbsp;</span></td></tr>
           </tbody>
         </table>
       </div>
