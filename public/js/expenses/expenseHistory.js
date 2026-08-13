@@ -60,7 +60,7 @@
           <td>${esc(exp.description)}</td>
           <td>${esc(exp.groupName)}</td>
           <td>${esc(exp.paidBy)}</td>
-          <td class="amount" style="text-align:right;">${utils.formatCurrency(exp.amount)}</td>
+          <td class="amount" style="text-align:right;">${utils.formatCurrency(exp.amount, exp.currency)}</td>
         </tr>
       `).join('') || '<tr><td colspan="5" class="empty">No expenses match these filters.</td></tr>';
     }

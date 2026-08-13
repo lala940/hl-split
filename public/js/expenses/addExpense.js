@@ -18,8 +18,30 @@
     if (!hasGroups) {
       toast.info('Create a group first, then come back to add an expense.', 5000);
     }
-    await populatePaidByOptions(groupSelect, paidbySelect);
-    groupSelect.addEventListener('change', () => populatePaidByOptions(groupSelect, paidbySelect));
+
+    let currentMembers = [];
+    const refreshSplitRows = window.AISplitwise.splitEditor.wire({
+      radioContainer: document.getElementById('splitTypeRadios'),
+      rowsContainer: document.getElementById('splitInputsContainer'),
+      hintEl: document.getElementById('splitHint'),
+      getMembers: () => currentMembers,
+    });
+
+    const isRecurringBox = document.getElementById('isRecurring');
+    const recurringOptions = document.getElementById('recurringOptions');
+    if (isRecurringBox && recurringOptions) {
+      isRecurringBox.addEventListener('change', () => {
+        recurringOptions.style.display = isRecurringBox.checked ? 'block' : 'none';
+      });
+    }
+
+    async function refreshGroupDependents() {
+      currentMembers = await populatePaidByOptions(groupSelect, paidbySelect);
+      if (refreshSplitRows) refreshSplitRows();
+    }
+
+    await refreshGroupDependents();
+    groupSelect.addEventListener('change', refreshGroupDependents);
 
     const form = document.querySelector('.receipt-card form');
     if (!form) return;
@@ -41,13 +63,45 @@
         return;
       }
 
+      const splitError = window.AISplitwise.splitEditor.validate(payload.splitType, payload.splits || [], payload.amount);
+      if (splitError) {
+        toast.error(splitError);
+        return;
+      }
+
       const submitBtn = form.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
       loader.show('Saving expense…');
 
       try {
         await api.post('/expenses', payload);
-        toast.success('Expense added.');
+
+        if (isRecurringBox && isRecurringBox.checked) {
+          const frequency = (document.getElementById('recurFrequency') || {}).value || 'monthly';
+          const endDate = (document.getElementById('recurEndDate') || {}).value || undefined;
+          try {
+            await api.post('/recurring-expenses', {
+              description: payload.description,
+              amount: payload.amount,
+              groupId: payload.groupId,
+              category: payload.category,
+              paidBy: payload.paidBy,
+              splitType: payload.splitType,
+              splits: payload.splits,
+              frequency,
+              endDate,
+            });
+            toast.success('Expense added — it will repeat ' + frequency + ' from here on.');
+          } catch (recurErr) {
+            // The one-off expense above already saved fine; only the repeat
+            // template failed, so say so specifically rather than implying
+            // nothing was saved.
+            toast.error("Expense saved, but the repeat couldn't be set up: " + recurErr.message);
+          }
+        } else {
+          toast.success('Expense added.');
+        }
+
         window.location.href = 'expense-history.html';
       } catch (err) {
         toast.error(err.message || 'Could not save this expense.');
@@ -154,13 +208,13 @@
     }
   }
 
-  /** Fills "Paid by" with only the members of the currently selected group. */
+  /** Fills "Paid by" with only the members of the currently selected group. Returns [{id, name}]. */
   async function populatePaidByOptions(groupSelectEl, paidbySelectEl) {
-    if (!paidbySelectEl) return;
+    if (!paidbySelectEl) return [];
     const groupId = groupSelectEl ? groupSelectEl.value : '';
     if (!groupId) {
       paidbySelectEl.innerHTML = '<option value="">Select a group first</option>';
-      return;
+      return [];
     }
     const { api } = window.AISplitwise;
     try {
@@ -168,19 +222,23 @@
       const members = Array.isArray(group.members) ? group.members : [];
       if (!members.length) {
         paidbySelectEl.innerHTML = '<option value="">No members in this group</option>';
-        return;
+        return [];
       }
       paidbySelectEl.innerHTML = members.map((m) => `<option value="${m.id}">${m.name}</option>`).join('');
+      return members;
     } catch (err) {
       paidbySelectEl.innerHTML = '<option value="">Could not load members</option>';
+      return [];
     }
   }
 
   function collect(form) {
-    const { utils } = window.AISplitwise;
+    const { utils, splitEditor } = window.AISplitwise;
     const byId = (id) => (document.getElementById(id) || {}).value;
-    const splitEl = form.querySelector('input[name="split"]:checked');
+    const radioContainer = document.getElementById('splitTypeRadios');
+    const rowsContainer = document.getElementById('splitInputsContainer');
     const paidBy = byId('paidby');
+    const splitType = splitEditor.getSelectedType(radioContainer);
 
     return {
       description: (byId('desc') || '').trim(),
@@ -191,7 +249,8 @@
       // paidBy now always comes from a real group member's id (populated by
       // populatePaidByOptions), but keep the guard as a safety net.
       paidBy: utils.isValidObjectId(paidBy) ? paidBy : undefined,
-      splitType: splitEl ? splitEl.parentElement.textContent.trim().toLowerCase() : 'equally',
+      splitType,
+      splits: splitType === 'equally' ? undefined : splitEditor.getSplitInputs(rowsContainer),
     };
   }
 

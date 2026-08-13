@@ -74,7 +74,7 @@
         ${divider}
         <div class="flex between center">
           <div><strong>${g.name}</strong><br><span class="muted" style="font-size:.8rem;">${memberLabel}</span></div>
-          <span class="amount ${owed ? 'amount-owed' : 'amount-owe'}">${owed ? '+' : '&minus;'}${utils.formatCurrency(Math.abs(net))}</span>
+          <span class="amount ${owed ? 'amount-owed' : 'amount-owe'}">${owed ? '+' : '&minus;'}${utils.formatCurrency(Math.abs(net), g.currency)}</span>
         </div>`;
     }).join('');
   }
@@ -86,16 +86,17 @@
     const owedEl = document.getElementById('summary-owed');
     const oweEl = document.getElementById('summary-owe');
     const totalEl = document.getElementById('summary-total');
+    const displayCurrency = summary.currency || 'INR';
     if (owedEl && summary.youAreOwed != null) {
-      owedEl.textContent = utils.formatCurrency(summary.youAreOwed);
+      owedEl.textContent = utils.formatCurrency(summary.youAreOwed, displayCurrency);
       owedEl.classList.remove('skeleton');
     }
     if (oweEl && summary.youOwe != null) {
-      oweEl.textContent = utils.formatCurrency(summary.youOwe);
+      oweEl.textContent = utils.formatCurrency(summary.youOwe, displayCurrency);
       oweEl.classList.remove('skeleton');
     }
     if (totalEl && summary.totalGroupSpend != null) {
-      totalEl.textContent = utils.formatCurrency(summary.totalGroupSpend);
+      totalEl.textContent = utils.formatCurrency(summary.totalGroupSpend, displayCurrency);
       totalEl.classList.remove('skeleton');
     }
 
@@ -105,7 +106,7 @@
         <tr>
           <td><strong>${item.description}</strong><br><span class="muted" style="font-size:.78rem;">${item.groupName} &middot; paid by ${item.paidBy}</span></td>
           <td class="amount ${item.direction === 'owed' ? 'amount-owed' : 'amount-owe'}" style="text-align:right;">
-            ${item.direction === 'owed' ? '+' : '&minus;'}${utils.formatCurrency(item.amount)}
+            ${item.direction === 'owed' ? '+' : '&minus;'}${utils.formatCurrency(item.amount, item.currency)}
           </td>
         </tr>
       `).join('');

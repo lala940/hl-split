@@ -20,12 +20,14 @@ const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const { apiLimiter, authLimiter, aiLimiter } = require('./middleware/rateLimiter');
 const { startReminderScheduler } = require('./utils/reminderScheduler');
+const { startRecurringExpenseScheduler } = require('./utils/recurringExpenseScheduler');
 const { startWeeklyDigestScheduler } = require('./utils/weeklyDigestScheduler');
 
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const groupRoutes = require('./routes/groupRoutes');
 const expenseRoutes = require('./routes/expenseRoutes');
+const recurringExpenseRoutes = require('./routes/recurringExpenseRoutes');
 const receiptRoutes = require('./routes/receiptRoutes');
 const budgetRoutes = require('./routes/budgetRoutes');
 const reminderRoutes = require('./routes/reminderRoutes');
@@ -124,6 +126,7 @@ app.use('/api/auth', authLimiter, authRoutes); // tighter limit — brute-force 
 app.use('/api/users', userRoutes);
 app.use('/api/groups', groupRoutes);
 app.use('/api/expenses', expenseRoutes);
+app.use('/api/recurring-expenses', recurringExpenseRoutes);
 app.use('/api/receipts', receiptRoutes);
 app.use('/api/budgets', budgetRoutes);
 app.use('/api/reminders', reminderRoutes);
@@ -165,6 +168,7 @@ const PORT = process.env.PORT || 3000;
 const server = app.listen(PORT, () => {
   console.log(`🚀  HL-Split API running on http://localhost:${PORT} (${process.env.NODE_ENV || 'development'})`);
   startReminderScheduler();
+  startRecurringExpenseScheduler();
   startWeeklyDigestScheduler();
 });
 

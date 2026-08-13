@@ -22,9 +22,11 @@
     'Language': 'language',
   };
 
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', async () => {
     const { auth, api, toast, loader } = window.AISplitwise;
     auth.requireAuth();
+
+    await populateCurrentSettings();
 
     // Every toggle row is: <div class="flex between center"><span>Label</span><label><input type="checkbox">
     document.querySelectorAll('input[type="checkbox"]').forEach((box) => {
@@ -74,6 +76,38 @@
       });
     }
   });
+
+  // Loads the user's actual saved settings so the page reflects reality
+  // instead of always showing the hardcoded defaults baked into the HTML.
+  async function populateCurrentSettings() {
+    const { api } = window.AISplitwise;
+    try {
+      const user = await api.get('/users/me');
+      const settings = user && user.settings ? user.settings : {};
+
+      const REVERSE_MAP = {
+        emailNotifications: 'Email notifications',
+        whatsappReminders: 'WhatsApp reminders',
+        weeklyDigest: 'Weekly AI spending digest',
+        budgetAlerts: 'Budget alerts',
+        twoFactorEnabled: 'Two-factor authentication',
+      };
+
+      document.querySelectorAll('input[type="checkbox"]').forEach((box) => {
+        const label = box.closest('.flex.between')?.querySelector('span')?.textContent?.trim();
+        const key = Object.keys(REVERSE_MAP).find((k) => REVERSE_MAP[k] === label);
+        if (key && settings[key] != null) box.checked = !!settings[key];
+      });
+
+      const currencySelect = document.getElementById('currency');
+      if (currencySelect && settings.currency) currencySelect.value = settings.currency;
+
+      const languageSelect = document.querySelector('select#language, select[id*="language" i]');
+      if (languageSelect && settings.language) languageSelect.value = settings.language;
+    } catch (err) {
+      console.warn('Could not load current settings:', err.message);
+    }
+  }
 
   function slug(label) {
     return SETTINGS_KEY_MAP[label] || label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');

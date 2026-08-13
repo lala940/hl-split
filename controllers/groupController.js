@@ -56,6 +56,7 @@ exports.getGroups = catchAsync(async (req, res) => {
         id: group._id,
         name: group.name,
         type: group.type,
+        currency: group.currency || 'INR',
         memberCount: group.members.length,
         netBalance: mine ? mine.netAmount : 0,
       };

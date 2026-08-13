@@ -10,6 +10,9 @@
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1B4332">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -436,6 +439,7 @@ tr:last-child td{border-bottom:none;}
             <li><a href="goal-planner.html">Goal planner</a></li>
             <li><a href="payment-reminder.html">Payment reminders</a></li>
             <li><a href="financial-advisor.html">Financial advisor</a></li>
+            <li><a href="recurring-expenses.html">Recurring expenses</a></li>
           </ul>
         </li>
         <li><a href="reports.html" class="">Reports</a></li>
@@ -504,12 +508,34 @@ tr:last-child td{border-bottom:none;}
           </div>
           <div class="field">
             <label>Split</label>
-            <div class="flex gap-16" style="flex-wrap:wrap;">
-              <label class="checkbox-row"><input type="radio" name="split" checked> Equally</label>
-              <label class="checkbox-row"><input type="radio" name="split"> By amount</label>
-              <label class="checkbox-row"><input type="radio" name="split"> By percentage</label>
+            <div class="flex gap-16" id="splitTypeRadios" style="flex-wrap:wrap;">
+              <label class="checkbox-row"><input type="radio" name="split" value="equally" checked> Equally</label>
+              <label class="checkbox-row"><input type="radio" name="split" value="by amount"> By amount</label>
+              <label class="checkbox-row"><input type="radio" name="split" value="by percentage"> By percentage</label>
+              <label class="checkbox-row"><input type="radio" name="split" value="by shares"> By shares</label>
             </div>
-            <p class="hint">Split equally between all 5 members of Goa Trip.</p>
+            <p class="hint" id="splitHint">Split equally between all members of this group.</p>
+            <div id="splitInputsContainer"></div>
+          </div>
+          <div class="field">
+            <label class="checkbox-row"><input type="checkbox" id="isRecurring"> Repeat this expense automatically</label>
+            <div id="recurringOptions" style="display:none; margin-top:10px;">
+              <div class="grid grid-2">
+                <div class="field">
+                  <label for="recurFrequency">Repeats</label>
+                  <select id="recurFrequency">
+                    <option value="monthly" selected>Monthly</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="recurEndDate">Ends (optional)</label>
+                  <input type="date" id="recurEndDate">
+                </div>
+              </div>
+              <p class="hint">A copy of this expense will be added automatically on the same schedule, using today's split. You can pause or delete it anytime from "Recurring expenses".</p>
+            </div>
           </div>
           <div class="field">
             <label for="receipt">Attach receipt (optional)</label>
@@ -533,6 +559,7 @@ tr:last-child td{border-bottom:none;}
   </footer>
 
   <script src="/js/common/utils.js"></script>
+  <script src="/js/common/pwa.js"></script>
   <script src="/js/common/theme.js"></script>
   <script src="/js/common/i18n.js"></script>
   <script src="/js/common/auth.js"></script>
@@ -540,6 +567,7 @@ tr:last-child td{border-bottom:none;}
   <script src="/js/common/toast.js"></script>
   <script src="/js/common/loader.js"></script>
   <script src="/js/notifications/notification.js"></script>
+  <script src="/js/expenses/splitEditor.js"></script>
   <script src="/js/expenses/addExpense.js"></script>
 
   <script>

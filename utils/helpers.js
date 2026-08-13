@@ -81,6 +81,80 @@ function round2(n) {
 }
 
 /**
+ * Builds splits for a custom split type ('by amount', 'by percentage', or
+ * 'by shares'), given the raw per-member inputs the client submitted.
+ *
+ * `inputs` is an array of { userId, value } where `value` means:
+ *   - 'by amount'     → the exact rupee (etc.) amount that member owes
+ *   - 'by percentage' → a percentage 0-100
+ *   - 'by shares'      → a relative weight, e.g. 2:1:1 (need not sum to
+ *                          anything in particular — shares are proportional)
+ *
+ * Throws AppError (400) on anything that doesn't add up, so the caller
+ * can just let it propagate to catchAsync/errorHandler.
+ *
+ * The last computed share absorbs any rounding remainder (same approach
+ * as buildEqualSplits) so splits always sum exactly to `amount`.
+ */
+function buildCustomSplits(amount, splitType, inputs, memberIds) {
+  const total = Number(amount);
+  const validMemberIds = new Set(memberIds.map((id) => idOf(id)));
+
+  if (!Array.isArray(inputs) || !inputs.length) {
+    throw new AppError(`Provide a split amount for each member when splitting "${splitType}".`, 400);
+  }
+
+  const cleaned = inputs
+    .map((i) => ({ userId: idOf(i.userId ?? i.user), value: Number(i.value) }))
+    .filter((i) => i.userId && !Number.isNaN(i.value) && i.value >= 0);
+
+  const unknownMember = cleaned.find((i) => !validMemberIds.has(i.userId));
+  if (unknownMember) {
+    throw new AppError('One of the split entries is not a member of this group.', 400);
+  }
+  if (!cleaned.length) {
+    throw new AppError('At least one valid split entry is required.', 400);
+  }
+
+  if (splitType === 'by amount') {
+    const sum = round2(cleaned.reduce((s, i) => s + i.value, 0));
+    if (Math.abs(sum - total) > 0.01) {
+      throw new AppError(`Split amounts (${sum}) must add up to the total (${total}).`, 400);
+    }
+    // Force an exact match on the final entry so floating-point noise never
+    // leaves the group's ledger a paisa off from the actual expense total.
+    const splits = cleaned.map((i) => ({ user: i.userId, amount: round2(i.value) }));
+    const drift = round2(total - splits.reduce((s, i) => s + i.amount, 0));
+    if (drift !== 0 && splits.length) splits[splits.length - 1].amount = round2(splits[splits.length - 1].amount + drift);
+    return splits;
+  }
+
+  if (splitType === 'by percentage') {
+    const sum = round2(cleaned.reduce((s, i) => s + i.value, 0));
+    if (Math.abs(sum - 100) > 0.5) {
+      throw new AppError(`Split percentages (${sum}%) must add up to 100%.`, 400);
+    }
+    const splits = cleaned.map((i) => ({ user: i.userId, amount: round2((total * i.value) / 100) }));
+    const drift = round2(total - splits.reduce((s, i) => s + i.amount, 0));
+    if (drift !== 0 && splits.length) splits[splits.length - 1].amount = round2(splits[splits.length - 1].amount + drift);
+    return splits;
+  }
+
+  if (splitType === 'by shares') {
+    const totalShares = cleaned.reduce((s, i) => s + i.value, 0);
+    if (totalShares <= 0) {
+      throw new AppError('At least one member needs a positive number of shares.', 400);
+    }
+    const splits = cleaned.map((i) => ({ user: i.userId, amount: round2((total * i.value) / totalShares) }));
+    const drift = round2(total - splits.reduce((s, i) => s + i.amount, 0));
+    if (drift !== 0 && splits.length) splits[splits.length - 1].amount = round2(splits[splits.length - 1].amount + drift);
+    return splits;
+  }
+
+  throw new AppError(`Unknown split type "${splitType}".`, 400);
+}
+
+/**
  * Escapes regex metacharacters so user-supplied search text can be used
  * safely inside a MongoDB $regex filter (e.g. expense search). Without
  * this, a crafted input like "(a+)+$" can trigger catastrophic
@@ -102,6 +176,7 @@ module.exports = {
   calculateNetBalance,
   calculateGroupBalances,
   buildEqualSplits,
+  buildCustomSplits,
   paginate,
   round2,
   escapeRegex,

@@ -10,6 +10,9 @@
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1B4332">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -436,6 +439,7 @@ tr:last-child td{border-bottom:none;}
             <li><a href="goal-planner.html">Goal planner</a></li>
             <li><a href="payment-reminder.html">Payment reminders</a></li>
             <li><a href="financial-advisor.html">Financial advisor</a></li>
+            <li><a href="recurring-expenses.html">Recurring expenses</a></li>
           </ul>
         </li>
         <li><a href="reports.html" class="">Reports</a></li>
@@ -461,39 +465,42 @@ tr:last-child td{border-bottom:none;}
         <form>
           <div class="field">
             <label for="desc">Description</label>
-            <input type="text" id="desc" value="Beach shack dinner" required>
+            <input type="text" id="desc" required>
           </div>
           <div class="grid grid-2">
             <div class="field">
               <label for="amount">Amount</label>
-              <div class="input-icon"><span class="ic">&#8377;</span><input type="number" id="amount" value="3240.00" required></div>
+              <div class="input-icon"><span class="ic">&#8377;</span><input type="number" id="amount" step="0.01" required></div>
             </div>
             <div class="field">
               <label for="date">Date</label>
-              <input type="date" id="date" value="2026-07-05">
+              <input type="date" id="date">
             </div>
           </div>
           <div class="grid grid-2">
             <div class="field">
               <label for="group">Group</label>
-              <select id="group"><option>Goa Trip</option><option>Flatmates 2B</option></select>
+              <select id="group"></select>
             </div>
             <div class="field">
               <label for="category">Category</label>
-              <select id="category"><option selected>Food &amp; drink</option><option>Travel</option><option>Stay</option></select>
+              <select id="category"><option selected>Food &amp; drink</option><option>Travel</option><option>Stay</option><option>Groceries</option><option>Utilities</option><option>Other</option></select>
             </div>
           </div>
           <div class="field">
             <label for="paidby">Paid by</label>
-            <select id="paidby"><option selected>You</option><option>Rohan Mehta</option></select>
+            <select id="paidby"><option value="">Select a group first</option></select>
           </div>
           <div class="field">
             <label>Split</label>
-            <div class="flex gap-16" style="flex-wrap:wrap;">
-              <label class="checkbox-row"><input type="radio" name="split" checked> Equally</label>
-              <label class="checkbox-row"><input type="radio" name="split"> By amount</label>
-              <label class="checkbox-row"><input type="radio" name="split"> By percentage</label>
+            <div class="flex gap-16" id="splitTypeRadios" style="flex-wrap:wrap;">
+              <label class="checkbox-row"><input type="radio" name="split" value="equally" checked> Equally</label>
+              <label class="checkbox-row"><input type="radio" name="split" value="by amount"> By amount</label>
+              <label class="checkbox-row"><input type="radio" name="split" value="by percentage"> By percentage</label>
+              <label class="checkbox-row"><input type="radio" name="split" value="by shares"> By shares</label>
             </div>
+            <p class="hint" id="splitHint">Split equally between all members of this group.</p>
+            <div id="splitInputsContainer"></div>
           </div>
           <div class="flex between mt-24" style="flex-wrap:wrap; gap:12px;">
             <div class="flex gap-12">
@@ -517,6 +524,7 @@ tr:last-child td{border-bottom:none;}
   </footer>
 
   <script src="/js/common/utils.js"></script>
+  <script src="/js/common/pwa.js"></script>
   <script src="/js/common/theme.js"></script>
   <script src="/js/common/i18n.js"></script>
   <script src="/js/common/auth.js"></script>
@@ -524,6 +532,7 @@ tr:last-child td{border-bottom:none;}
   <script src="/js/common/toast.js"></script>
   <script src="/js/common/loader.js"></script>
   <script src="/js/notifications/notification.js"></script>
+  <script src="/js/expenses/splitEditor.js"></script>
   <script src="/js/expenses/editExpense.js"></script>
 
   <script>

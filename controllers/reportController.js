@@ -11,7 +11,7 @@ const fs = require('fs');
 const REPORTS_DIR = path.join(__dirname, '..', 'uploads', 'reports');
 
 // POST /api/reports
-// body: { groupId: 'all' | <id>, from, to, format: 'PDF statement' | 'CSV export' }
+// body: { groupId: 'all' | <id>, from, to, format: 'PDF statement' | 'CSV export' | 'Excel export' }
 exports.generateReport = catchAsync(async (req, res, next) => {
   const { groupId, from, to, format } = req.body;
 
@@ -32,11 +32,13 @@ exports.generateReport = catchAsync(async (req, res, next) => {
 
   const title = `${groups.length === 1 ? groups[0].name : 'All groups'} — ${from || 'start'} to ${to || 'today'}`;
 
+  const resolvedFormat = format === 'CSV export' ? 'csv' : format === 'Excel export' ? 'xlsx' : 'pdf';
+
   const file = await generateReportFile({
     title,
     userId: req.user.id,
     expenses,
-    format: format === 'CSV export' ? 'csv' : 'pdf',
+    format: resolvedFormat,
   });
 
   res.status(201).json({
@@ -55,7 +57,7 @@ exports.getReports = catchAsync(async (req, res) => {
     .map((f) => {
       const stat = fs.statSync(path.join(REPORTS_DIR, f));
       return {
-        title: f.replace(`u_${req.user.id}_`, '').replace(/\.(pdf|csv)$/, '').replace(/_/g, ' '),
+        title: f.replace(`u_${req.user.id}_`, '').replace(/\.(pdf|csv|xlsx)$/, '').replace(/_/g, ' '),
         createdAt: stat.birthtime,
         downloadUrl: `/uploads/reports/${f}`,
       };

@@ -2,7 +2,7 @@ const Expense = require('../models/Expense');
 const Group = require('../models/Group');
 const Budget = require('../models/Budget');
 const notificationController = require('./notificationController');
-const { catchAsync, AppError, buildEqualSplits } = require('../utils/helpers');
+const { catchAsync, AppError, buildEqualSplits, buildCustomSplits } = require('../utils/helpers');
 const { parseVoiceExpense } = require('../utils/aiVoiceExpenseParser');
 const { parseSearchQuery } = require('../utils/aiExpenseSearch');
 const { sendMail } = require('../utils/emailSender');
@@ -31,6 +31,7 @@ exports.searchExpenses = catchAsync(async (req, res, next) => {
   const userGroups = await Group.find({ 'members.user': req.user.id }).populate('members.user', 'name');
   const groupIds = userGroups.map((g) => g._id.toString());
   const groupNameById = Object.fromEntries(userGroups.map((g) => [g._id.toString(), g.name]));
+  const groupCurrencyById = Object.fromEntries(userGroups.map((g) => [g._id.toString(), g.currency || 'INR']));
 
   const scopedGroups = group ? userGroups.filter((g) => g._id.toString() === group) : userGroups;
   const memberNames = Array.from(
@@ -69,14 +70,18 @@ exports.searchExpenses = catchAsync(async (req, res, next) => {
       groupName: groupNameById[exp.group.toString()] || 'Group',
       paidBy: exp.paidBy && exp.paidBy._id.toString() === req.user.id ? 'You' : (exp.paidBy ? exp.paidBy.name : 'Someone'),
       amount: exp.amount,
+      currency: groupCurrencyById[exp.group.toString()] || 'INR',
       category: exp.category,
     })),
   });
 });
 
 // POST /api/expenses
+// body.splits (only when splitType isn't 'equally'): [{ userId, value }, ...]
+// where `value` means an exact amount, a percentage, or a share weight
+// depending on splitType — see utils/helpers.buildCustomSplits.
 exports.addExpense = catchAsync(async (req, res, next) => {
-  const { description, amount, date, groupId, category, paidBy, splitType } = req.body;
+  const { description, amount, date, groupId, category, paidBy, splitType, splits: splitInputs } = req.body;
 
   if (!description || !amount || !groupId) {
     return next(new AppError('Description, amount and group are required.', 400));
@@ -89,7 +94,11 @@ exports.addExpense = catchAsync(async (req, res, next) => {
   if (!group) return next(new AppError('Group not found.', 404));
 
   const paidByUserId = paidBy && paidBy !== 'You' ? paidBy : req.user.id;
-  const splits = buildEqualSplits(amount, group.members.map((m) => m.user));
+  const resolvedSplitType = splitType || 'equally';
+
+  const splits = resolvedSplitType === 'equally'
+    ? buildEqualSplits(amount, group.members.map((m) => m.user))
+    : buildCustomSplits(amount, resolvedSplitType, splitInputs, group.members.map((m) => m.user));
 
   const expense = await Expense.create({
     description,
@@ -98,7 +107,7 @@ exports.addExpense = catchAsync(async (req, res, next) => {
     group: groupId,
     category: category || 'Other',
     paidBy: paidByUserId,
-    splitType: splitType || 'equally',
+    splitType: resolvedSplitType,
     splits,
     createdBy: req.user.id,
   });
@@ -185,9 +194,10 @@ exports.addExpense = catchAsync(async (req, res, next) => {
 exports.getExpenses = catchAsync(async (req, res) => {
   const { group, category, from, to, q } = req.query;
 
-  const userGroups = await Group.find({ 'members.user': req.user.id }).select('_id name');
+  const userGroups = await Group.find({ 'members.user': req.user.id }).select('_id name currency');
   const groupIds = userGroups.map((g) => g._id.toString());
   const groupNameById = Object.fromEntries(userGroups.map((g) => [g._id.toString(), g.name]));
+  const groupCurrencyById = Object.fromEntries(userGroups.map((g) => [g._id.toString(), g.currency || 'INR']));
 
   const filter = { group: { $in: group ? [group] : groupIds } };
   if (category) filter.category = category;
@@ -208,6 +218,7 @@ exports.getExpenses = catchAsync(async (req, res) => {
       groupName: groupNameById[exp.group.toString()] || 'Group',
       paidBy: exp.paidBy && exp.paidBy._id.toString() === req.user.id ? 'You' : (exp.paidBy ? exp.paidBy.name : 'Someone'),
       amount: exp.amount,
+      currency: groupCurrencyById[exp.group.toString()] || 'INR',
       category: exp.category,
     }))
   );
@@ -227,20 +238,43 @@ exports.getExpenseById = catchAsync(async (req, res, next) => {
     category: expense.category,
     paidBy: expense.paidBy ? expense.paidBy._id : null,
     splitType: expense.splitType,
+    splits: (expense.splits || []).map((s) => ({ userId: s.user, amount: s.amount })),
   });
 });
 
 // PUT /api/expenses/:id
+// body.splits (only when splitType isn't 'equally'): [{ userId, value }, ...] —
+// see utils/helpers.buildCustomSplits for what `value` means per split type.
 exports.updateExpense = catchAsync(async (req, res, next) => {
-  const { description, amount, date, groupId, category, paidBy, splitType } = req.body;
+  const { description, amount, date, groupId, category, paidBy, splitType, splits: splitInputs } = req.body;
 
   if (amount != null && Number(amount) <= 0) {
     return next(new AppError('Amount must be greater than zero.', 400));
   }
 
+  const existing = await Expense.findById(req.params.id);
+  if (!existing) return next(new AppError('Expense not found.', 404));
+
+  const effectiveGroupId = groupId || existing.group;
+  const effectiveAmount = amount != null ? amount : existing.amount;
+  const effectiveSplitType = splitType || existing.splitType || 'equally';
+
+  const group = await Group.findOne({ _id: effectiveGroupId, 'members.user': req.user.id });
+  if (!group) return next(new AppError('Group not found.', 404));
+
+  // Recompute splits whenever the amount, split type, or the group changed —
+  // otherwise stale splits from before the edit would silently stick around
+  // and no longer add up to the (new) expense amount.
+  const splitsChanged = amount != null || splitType != null || groupId != null;
+  const splits = splitsChanged
+    ? (effectiveSplitType === 'equally'
+        ? buildEqualSplits(effectiveAmount, group.members.map((m) => m.user))
+        : buildCustomSplits(effectiveAmount, effectiveSplitType, splitInputs, group.members.map((m) => m.user)))
+    : undefined;
+
   const expense = await Expense.findByIdAndUpdate(
     req.params.id,
-    { description, amount, date, group: groupId, category, paidBy, splitType },
+    { description, amount, date, group: groupId, category, paidBy, splitType: effectiveSplitType, splits },
     { new: true, runValidators: true, omitUndefined: true }
   );
   if (!expense) return next(new AppError('Expense not found.', 404));

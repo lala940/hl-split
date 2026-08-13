@@ -1,11 +1,13 @@
 /**
  * utils/pdfGenerator.js
- * Writes a settlement statement (PDF or CSV) to disk for reportController.
- * Requires the "pdfkit" package: npm install pdfkit
+ * Writes a settlement statement (PDF, CSV, or XLSX) to disk for reportController.
+ * Requires "pdfkit" (PDF) and "exceljs" (XLSX) — both are regular npm deps
+ * in package.json, so `npm install` picks them up automatically.
  */
 const fs = require('fs');
 const path = require('path');
 const PDFDocument = require('pdfkit');
+const ExcelJS = require('exceljs');
 
 const REPORTS_DIR = path.join(__dirname, '..', 'uploads', 'reports');
 
@@ -22,17 +24,19 @@ function slugify(title) {
  * @param {string} opts.title
  * @param {string} opts.userId
  * @param {Array}  opts.expenses populated Expense docs (paidBy.name, group.name)
- * @param {'pdf'|'csv'} opts.format
+ * @param {'pdf'|'csv'|'xlsx'} opts.format
  * @returns {Promise<{filename: string, path: string}>}
  */
 async function generateReportFile({ title, userId, expenses, format }) {
   ensureDir();
-  const ext = format === 'csv' ? 'csv' : 'pdf';
+  const ext = format === 'csv' ? 'csv' : format === 'xlsx' ? 'xlsx' : 'pdf';
   const filename = `u_${userId}_${slugify(title)}_${Date.now()}.${ext}`;
   const filePath = path.join(REPORTS_DIR, filename);
 
   if (ext === 'csv') {
     writeCSV(filePath, expenses);
+  } else if (ext === 'xlsx') {
+    await writeXLSX(filePath, title, expenses);
   } else {
     await writePDF(filePath, title, expenses);
   }
@@ -91,6 +95,54 @@ function writePDF(filePath, title, expenses) {
     stream.on('finish', resolve);
     stream.on('error', reject);
   });
+}
+
+async function writeXLSX(filePath, title, expenses) {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'HL Split';
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet('Statement', {
+    views: [{ state: 'frozen', ySplit: 4 }], // freeze the title/header rows while scrolling
+  });
+
+  sheet.mergeCells('A1:F1');
+  sheet.getCell('A1').value = 'HL Split — Statement';
+  sheet.getCell('A1').font = { size: 16, bold: true, color: { argb: 'FF1B4332' } };
+
+  sheet.mergeCells('A2:F2');
+  sheet.getCell('A2').value = title;
+  sheet.getCell('A2').font = { size: 11, color: { argb: 'FF586158' } };
+
+  const headerRow = sheet.getRow(4);
+  headerRow.values = ['Date', 'Description', 'Group', 'Paid by', 'Category', 'Amount'];
+  headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  headerRow.eachCell((cell) => {
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B4332' } };
+  });
+
+  let total = 0;
+  expenses.forEach((exp) => {
+    total += exp.amount;
+    const group = exp.group && exp.group.name ? exp.group.name : '';
+    const paidBy = exp.paidBy && exp.paidBy.name ? exp.paidBy.name : '';
+    sheet.addRow([new Date(exp.date), exp.description, group, paidBy, exp.category, exp.amount]);
+  });
+
+  const totalRow = sheet.addRow(['', '', '', '', 'Total', total]);
+  totalRow.font = { bold: true };
+
+  sheet.getColumn(1).numFmt = 'dd-mmm-yyyy';
+  sheet.getColumn(6).numFmt = '#,##0.00';
+  sheet.columns.forEach((col, i) => {
+    // A reasonable auto-width so the sheet doesn't need manual resizing —
+    // capped so one long description doesn't blow the column out to screen-width.
+    const headerLen = String(headerRow.values[i + 1] || '').length;
+    const maxDataLen = Math.max(headerLen, ...sheet.getColumn(i + 1).values.slice(4).map((v) => String(v == null ? '' : v).length));
+    col.width = Math.min(Math.max(maxDataLen + 2, 10), 40);
+  });
+
+  await workbook.xlsx.writeFile(filePath);
 }
 
 module.exports = { generateReportFile };

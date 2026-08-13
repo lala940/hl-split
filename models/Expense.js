@@ -42,7 +42,7 @@ const expenseSchema = new mongoose.Schema(
     },
     splitType: {
       type: String,
-      enum: ['equally', 'by amount', 'by percentage'],
+      enum: ['equally', 'by amount', 'by percentage', 'by shares'],
       default: 'equally',
     },
     splits: {
