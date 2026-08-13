@@ -32,6 +32,7 @@
         .catch((err) => console.warn('AI summary unavailable:', err.message));
     } catch (err) {
       console.warn('Spending insights unavailable:', err.message);
+      renderInsightsError();
     }
 
     // Anomaly / fraud check — fetched separately so it doesn't block the numbers above.
@@ -46,6 +47,20 @@
   function updateSummary(text) {
     const summaryEl = document.querySelector('.card p[style*="color:rgba(255,255,255"]');
     if (summaryEl && text) summaryEl.textContent = text;
+  }
+
+  function renderInsightsError() {
+    const msg = "Couldn't load this right now.";
+    const categoryContainer = document.querySelector('[data-list="by-category"]');
+    if (categoryContainer) categoryContainer.innerHTML = `<p class="mb-0 muted" style="text-align:center; padding:20px 0;">${msg}</p>`;
+    const personContainer = document.querySelector('[data-list="by-person"]');
+    if (personContainer) personContainer.innerHTML = `<p class="mb-0 muted" style="text-align:center; padding:20px 0;">${msg}</p>`;
+    const trendContainer = document.querySelector('[data-list="monthly-trend"]');
+    if (trendContainer) trendContainer.innerHTML = `<p class="mb-0 muted" style="text-align:center; width:100%;">${msg}</p>`;
+    const trendLabels = document.querySelector('[data-list="monthly-trend-labels"]');
+    if (trendLabels) trendLabels.innerHTML = '';
+    const summaryEl = document.querySelector('.card p[style*="color:rgba(255,255,255"]');
+    if (summaryEl) summaryEl.textContent = "Couldn't load your AI summary right now.";
   }
 
   function render(data) {
@@ -76,8 +91,16 @@
     const trendContainer = document.querySelector('[data-list="monthly-trend"]');
     if (trendContainer && Array.isArray(data.monthlyTrend)) {
       const max = Math.max(...data.monthlyTrend.map(m => m.amount), 1);
-      trendContainer.innerHTML = data.monthlyTrend.map((m) =>
-        `<div style="width:34px; background:var(--paper); border:1px solid var(--line); height:${Math.round((m.amount / max) * 100)}%;" title="${m.label}: ${utils.formatCurrency(m.amount)}"></div>`
+      const isCurrent = (i, arr) => i === arr.length - 1;
+      trendContainer.innerHTML = data.monthlyTrend.map((m, i, arr) =>
+        `<div style="width:34px; background:${isCurrent(i, arr) ? 'var(--forest-2)' : 'var(--paper)'}; border:${isCurrent(i, arr) ? 'none' : '1px solid var(--line)'}; height:${Math.round((m.amount / max) * 100)}%;" title="${m.label}: ${utils.formatCurrency(m.amount)}"></div>`
+      ).join('');
+    }
+
+    const trendLabels = document.querySelector('[data-list="monthly-trend-labels"]');
+    if (trendLabels && Array.isArray(data.monthlyTrend)) {
+      trendLabels.innerHTML = data.monthlyTrend.map((m, i, arr) =>
+        `<span${i === arr.length - 1 ? ' style="color:var(--forest-2); font-weight:600;"' : ''}>${m.label}</span>`
       ).join('');
     }
   }

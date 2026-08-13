@@ -437,6 +437,23 @@ tr:last-child td{border-bottom:none;}
   display:flex; gap:8px; margin-top:14px;
 }
 .invite-link-row input{ font-family:var(--font-mono); font-size:.76rem; }
+/* loading skeleton — shown until real data arrives from the API, so we
+   never flash placeholder/demo numbers before swapping to real ones. */
+.skeleton{
+  display:inline-block;
+  min-width:110px;
+  height:1.1em;
+  border-radius:4px;
+  color:transparent !important;
+  background:linear-gradient(90deg, rgba(120,120,120,.18) 25%, rgba(120,120,120,.32) 37%, rgba(120,120,120,.18) 63%);
+  background-size:400% 100%;
+  animation:skeleton-loading 1.4s ease infinite;
+}
+@keyframes skeleton-loading{
+  0%{background-position:100% 50%;}
+  100%{background-position:0 50%;}
+}
+
   </style>
 </head>
 <body>
@@ -479,7 +496,7 @@ tr:last-child td{border-bottom:none;}
     <div class="wrap">
       <div class="flex between center" style="flex-wrap:wrap; gap:12px;">
         <div>
-          <h1>Goa Trip</h1>
+          <h1><span class="skeleton" style="min-width:160px;">&nbsp;</span></h1>
         </div>
         <div class="flex gap-12">
           <a href="add-expense.html" class="btn btn-primary">+ Add expense</a>
@@ -497,29 +514,14 @@ tr:last-child td{border-bottom:none;}
           <div class="perf-card"></div>
           <div class="receipt-card" style="padding:6px 0;">
             <div class="receipt-meta" style="padding:16px 24px 12px; margin-bottom:0;">
-              <span id="expenseCount">5 EXPENSES</span><span id="expenseTotal">TOTAL &#8377;9,760.00</span>
+              <span id="expenseCount" class="skeleton" style="min-width:90px;">&nbsp;</span><span id="expenseTotal" class="skeleton" style="min-width:110px;">&nbsp;</span>
             </div>
             <table data-list="group-expenses">
-              <tr>
-                <td><a href="edit-expense.html"><strong>Beach shack dinner</strong></a><br><span class="muted" style="font-size:.78rem;">Paid by you &middot; split 5 ways</span></td>
-                <td class="amount" style="text-align:right;">&#8377;3,240.00</td>
-              </tr>
-              <tr>
-                <td><a href="edit-expense.html"><strong>Scooter rental &times; 2</strong></a><br><span class="muted" style="font-size:.78rem;">Paid by Rohan &middot; split 5 ways</span></td>
-                <td class="amount" style="text-align:right;">&#8377;1,600.00</td>
-              </tr>
-              <tr>
-                <td><a href="edit-expense.html"><strong>Sunset cruise tickets</strong></a><br><span class="muted" style="font-size:.78rem;">Paid by Aisha &middot; split 5 ways</span></td>
-                <td class="amount" style="text-align:right;">&#8377;2,000.00</td>
-              </tr>
-              <tr>
-                <td><a href="edit-expense.html"><strong>Cab to airport</strong></a><br><span class="muted" style="font-size:.78rem;">Paid by Rohan &middot; split 3 ways</span></td>
-                <td class="amount" style="text-align:right;">&#8377;340.00</td>
-              </tr>
-              <tr>
-                <td><a href="edit-expense.html"><strong>Resort stay, 2 nights</strong></a><br><span class="muted" style="font-size:.78rem;">Paid by you &middot; split 5 ways</span></td>
-                <td class="amount" style="text-align:right;">&#8377;2,580.00</td>
-              </tr>
+              <tr><td colspan="2"><span class="skeleton" style="min-width:100%;">&nbsp;</span></td></tr>
+              <tr><td colspan="2"><span class="skeleton" style="min-width:100%;">&nbsp;</span></td></tr>
+              <tr><td colspan="2"><span class="skeleton" style="min-width:100%;">&nbsp;</span></td></tr>
+              <tr><td colspan="2"><span class="skeleton" style="min-width:100%;">&nbsp;</span></td></tr>
+              <tr><td colspan="2"><span class="skeleton" style="min-width:100%;">&nbsp;</span></td></tr>
             </table>
           </div>
           <div class="perf-card-bottom"></div>
@@ -529,33 +531,21 @@ tr:last-child td{border-bottom:none;}
           <h2>Balances</h2>
           <div class="card" data-list="group-balances" style="margin-top:19px;">
             <div class="flex between center">
-              <div class="flex gap-12 center"><span class="avatar" style="background:var(--forest); color:#fff;">RM</span><span>Rohan Mehta</span></div>
-              <span class="amount amount-owed">owes you &#8377;520</span>
+              <div><span class="skeleton" style="min-width:120px;">&nbsp;</span></div>
+              <span class="skeleton" style="min-width:110px;">&nbsp;</span>
             </div>
             <hr class="divider-dash">
             <div class="flex between center">
-              <div class="flex gap-12 center"><span class="avatar" style="background:var(--forest); color:#fff;">AK</span><span>Aisha Khan</span></div>
-              <span class="amount amount-owe">you owe &#8377;1,180</span>
-            </div>
-            <hr class="divider-dash">
-            <div class="flex between center">
-              <div class="flex gap-12 center"><span class="avatar" style="background:var(--forest); color:#fff;">MI</span><span>Meera Iyer</span></div>
-              <span class="amount amount-owed">owes you &#8377;340</span>
-            </div>
-            <hr class="divider-dash">
-            <div class="flex between center">
-              <div class="flex gap-12 center"><span class="avatar" style="background:var(--forest); color:#fff;">KJ</span><span>Karan Joshi</span></div>
-              <span class="muted">settled up</span>
+              <div><span class="skeleton" style="min-width:120px;">&nbsp;</span></div>
+              <span class="skeleton" style="min-width:110px;">&nbsp;</span>
             </div>
           </div>
           <div class="card mt-16">
             <h3>Members</h3>
             <div class="flex gap-8 mt-8" style="flex-wrap:wrap;" data-list="group-members">
-              <span class="badge">Priya Sharma (you)</span>
-              <span class="badge">Rohan Mehta</span>
-              <span class="badge">Aisha Khan</span>
-              <span class="badge">Meera Iyer</span>
-              <span class="badge">Karan Joshi</span>
+              <span class="skeleton" style="min-width:90px;">&nbsp;</span>
+              <span class="skeleton" style="min-width:90px;">&nbsp;</span>
+              <span class="skeleton" style="min-width:90px;">&nbsp;</span>
             </div>
           </div>
         </div>

@@ -415,6 +415,23 @@ tr:last-child td{border-bottom:none;}
   .nav-links, .landing-links{padding:16px;}
 }
 
+/* loading skeleton — shown until real data arrives from the API, so we
+   never flash placeholder/demo numbers before swapping to real ones. */
+.skeleton{
+  display:inline-block;
+  min-width:110px;
+  height:1.1em;
+  border-radius:4px;
+  color:transparent !important;
+  background:linear-gradient(90deg, rgba(120,120,120,.18) 25%, rgba(120,120,120,.32) 37%, rgba(120,120,120,.18) 63%);
+  background-size:400% 100%;
+  animation:skeleton-loading 1.4s ease infinite;
+}
+@keyframes skeleton-loading{
+  0%{background-position:100% 50%;}
+  100%{background-position:0 50%;}
+}
+
   </style>
 </head>
 <body>
@@ -460,39 +477,18 @@ tr:last-child td{border-bottom:none;}
       </div>
 
       <div data-list="notifications">
-      <p class="eyebrow mt-24">Today</p>
-      <div class="card mt-8" style="padding:0;">
-        <div class="flex gap-16" style="padding:16px 20px; border-bottom:1px dashed var(--line); background:rgba(227,160,8,.06);">
-          <span class="avatar" style="background:var(--gold);">&#128276;</span>
-          <div><strong>Rohan Mehta paid you &#8377;520.00</strong><p class="mb-0 muted" style="font-size:.82rem;">Flatmates 2B &middot; 10:14 AM</p></div>
-        </div>
-        <div class="flex gap-16" style="padding:16px 20px;">
-          <span class="avatar" style="background:var(--forest); color:#fff;">AI</span>
-          <div><strong>New spending insight is ready</strong><p class="mb-0 muted" style="font-size:.82rem;">Dining out is up 34% this month &middot; 9:02 AM</p></div>
-        </div>
-      </div>
-
-      <p class="eyebrow mt-24">Yesterday</p>
-      <div class="card mt-8" style="padding:0;">
+      <div class="card mt-24" style="padding:0;">
         <div class="flex gap-16" style="padding:16px 20px; border-bottom:1px dashed var(--line);">
-          <span class="avatar" style="background:var(--forest); color:#fff;">AK</span>
-          <div><strong>Aisha Khan added "Sunset cruise tickets"</strong><p class="mb-0 muted" style="font-size:.82rem;">Goa Trip &middot; &#8377;2,000.00 &middot; 6:40 PM</p></div>
+          <span class="skeleton" style="min-width:36px; height:36px; border-radius:50%;">&nbsp;</span>
+          <div style="flex:1;"><span class="skeleton" style="min-width:70%;">&nbsp;</span></div>
         </div>
-        <div class="flex gap-16" style="padding:16px 20px;">
-          <span class="avatar" style="background:var(--rust); color:#fff;">!</span>
-          <div><strong>Payment reminder sent to Aisha Khan</strong><p class="mb-0 muted" style="font-size:.82rem;">&#8377;1,180.00 due in 2 days &middot; 9:00 AM</p></div>
-        </div>
-      </div>
-
-      <p class="eyebrow mt-24">Earlier</p>
-      <div class="card mt-8" style="padding:0;">
         <div class="flex gap-16" style="padding:16px 20px; border-bottom:1px dashed var(--line);">
-          <span class="avatar" style="background:var(--forest); color:#fff;">MI</span>
-          <div><strong>Meera Iyer invited you to "Family"</strong><p class="mb-0 muted" style="font-size:.82rem;">06 Jul 2026</p></div>
+          <span class="skeleton" style="min-width:36px; height:36px; border-radius:50%;">&nbsp;</span>
+          <div style="flex:1;"><span class="skeleton" style="min-width:70%;">&nbsp;</span></div>
         </div>
         <div class="flex gap-16" style="padding:16px 20px;">
-          <span class="avatar" style="background:var(--forest); color:#fff;">AI</span>
-          <div><strong>Budget alert: Family group at 100%</strong><p class="mb-0 muted" style="font-size:.82rem;">04 Jul 2026</p></div>
+          <span class="skeleton" style="min-width:36px; height:36px; border-radius:50%;">&nbsp;</span>
+          <div style="flex:1;"><span class="skeleton" style="min-width:70%;">&nbsp;</span></div>
         </div>
       </div>
       </div>

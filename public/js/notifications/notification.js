@@ -39,6 +39,7 @@
       if (Array.isArray(notifications)) render(container, notifications);
     } catch (err) {
       toast.error('Could not load notifications: ' + err.message);
+      container.innerHTML = '<p class="empty">Couldn\'t load notifications. Try refreshing.</p>';
     }
   }
 

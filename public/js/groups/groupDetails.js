@@ -29,6 +29,7 @@
       renderGroup(group);
     } catch (err) {
       toast.error('Could not load this group: ' + err.message);
+      clearGroupSkeletons();
     }
 
     const settleBtn = Array.from(document.querySelectorAll('button')).find(b => /settle up/i.test(b.textContent));
@@ -245,6 +246,21 @@
     });
   }
 
+  function clearGroupSkeletons() {
+    const titleEl = document.querySelector('h1');
+    if (titleEl) titleEl.textContent = 'Group';
+    const countEl = document.getElementById('expenseCount');
+    const totalEl = document.getElementById('expenseTotal');
+    if (countEl) { countEl.classList.remove('skeleton'); countEl.textContent = '—'; }
+    if (totalEl) { totalEl.classList.remove('skeleton'); totalEl.textContent = '—'; }
+    const expenseBody = document.querySelector('[data-list="group-expenses"]');
+    if (expenseBody) expenseBody.innerHTML = '<tr><td colspan="2" class="muted">Couldn\'t load expenses. Try refreshing.</td></tr>';
+    const balanceBox = document.querySelector('[data-list="group-balances"]');
+    if (balanceBox) balanceBox.innerHTML = '<p class="mb-0 muted">Couldn\'t load balances.</p>';
+    const membersBox = document.querySelector('[data-list="group-members"]');
+    if (membersBox) membersBox.innerHTML = '<span class="muted">Couldn\'t load members.</span>';
+  }
+
   function renderGroup(group) {
     const { utils } = window.AISplitwise;
     if (!group) return;
@@ -270,8 +286,8 @@
     if (Array.isArray(group.expenses)) {
       const count = group.expenses.length;
       const total = group.expenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
-      if (countEl) countEl.textContent = `${count} EXPENSE${count === 1 ? '' : 'S'}`;
-      if (totalEl) totalEl.textContent = `TOTAL ${utils.formatCurrency(total, group.currency)}`;
+      if (countEl) { countEl.textContent = `${count} EXPENSE${count === 1 ? '' : 'S'}`; countEl.classList.remove('skeleton'); }
+      if (totalEl) { totalEl.textContent = `TOTAL ${utils.formatCurrency(total, group.currency)}`; totalEl.classList.remove('skeleton'); }
     }
 
     // Show the members actually added to this group instead of the demo badge list.

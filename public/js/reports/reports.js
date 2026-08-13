@@ -82,6 +82,7 @@
       `).join('') || '<tr><td class="empty" colspan="2">No reports generated yet.</td></tr>';
     } catch (err) {
       console.warn('Past reports unavailable:', err.message);
+      table.innerHTML = '<tr><td class="empty" colspan="2">Couldn\'t load reports. Try refreshing.</td></tr>';
     }
   }
 })();
