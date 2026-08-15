@@ -61,7 +61,7 @@ exports.register = catchAsync(async (req, res, next) => {
     to: user.email,
     subject: 'Welcome to AI-Splitwise',
     html: `<p>Hi ${user.name}, your ledger is ready. Start a group and split your first bill.</p>`,
-  }).catch(() => { /* email failures shouldn't block signup */ });
+  }).catch((err) => console.error(`❌  Welcome email to ${user.email} failed to send:`, err.message));
 
   const token = signToken(user._id);
   res.status(201).json({ token, user: toPublicUser(user) });
@@ -91,7 +91,12 @@ exports.login = catchAsync(async (req, res, next) => {
       subject: 'Your HL Split login code',
       html: `<p>Your login verification code is <strong>${otp}</strong>. It expires in 10 minutes.</p>
              <p>If this wasn't you, you can safely ignore this email — your account is still protected by your password.</p>`,
-    }).catch(() => { /* don't let a flaky mail server block the 2FA prompt from showing */ });
+    }).catch((err) => {
+      // This one matters more than the others: if this email silently fails,
+      // the user is told "check your email for a code" and has no way to
+      // log in at all, with nothing in the UI hinting at why.
+      console.error(`❌  2FA login code to ${user.email} failed to send:`, err.message);
+    });
 
     return res.status(200).json({ requiresTwoFactor: true, userId: user._id });
   }
@@ -150,7 +155,13 @@ exports.forgotPassword = catchAsync(async (req, res) => {
     to: user.email,
     subject: 'Reset your AI-Splitwise password',
     html: `<p>Your reset code is <strong>${otp}</strong>, valid for 15 minutes.</p><p>Or click <a href="${resetUrl}">here</a> to reset your password.</p>`,
-  }).catch(() => { /* don't leak email delivery failures to the caller */ });
+  }).catch((err) => {
+    // Never leak delivery failures to the caller (that would reveal whether
+    // the email exists), but DO log it — otherwise a broken SMTP config
+    // fails 100% of resets with zero visibility, which is exactly what
+    // was happening here.
+    console.error(`❌  Password reset email to ${user.email} failed to send:`, err.message);
+  });
 
   res.status(200).json(genericResponse);
 });

@@ -178,12 +178,12 @@ exports.addExpense = catchAsync(async (req, res, next) => {
           populatedGroup.members
             .filter((m) => m.user && m.user.email && m.user.settings?.emailNotifications !== false)
             .forEach((m) => {
-              sendMail({ to: m.user.email, subject: emailSubject, html: emailBody }).catch(() => {
-                /* a flaky mail server shouldn't affect the expense that was just saved */
+              sendMail({ to: m.user.email, subject: emailSubject, html: emailBody }).catch((err) => {
+                console.error(`❌  Budget alert email to ${m.user.email} failed to send:`, err.message);
               });
             });
         })
-        .catch(() => { /* same — non-critical, don't let this affect the response already sent */ });
+        .catch((err) => console.error('❌  Budget alert: could not load group members to notify:', err.message));
     }
   }
 
