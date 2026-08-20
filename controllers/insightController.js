@@ -1,14 +1,21 @@
 const Group = require('../models/Group');
 const Expense = require('../models/Expense');
-const { catchAsync } = require('../utils/helpers');
+const { catchAsync, AppError } = require('../utils/helpers');
 const { computeSpendingData, generateSummaryText, fallbackSummaryText } = require('../utils/aiInsights');
 const { detectStatisticalAndDuplicateAnomalies, summarizeAnomalies } = require('../utils/aiAnomalyDetection');
 
 async function resolveGroupIds(req) {
   const { group: groupId } = req.query;
-  return groupId
-    ? [groupId]
-    : (await Group.find({ 'members.user': req.user.id }).select('_id')).map((g) => g._id);
+  if (groupId) {
+    // Without this check, any logged-in user could pass any group's id in
+    // the query string and pull that group's full spending breakdown —
+    // by category, by person, month-by-month — without being a member of
+    // it. Same for the anomaly/duplicate-detection endpoint below.
+    const group = await Group.findOne({ _id: groupId, 'members.user': req.user.id });
+    if (!group) throw new AppError('Group not found.', 404);
+    return [groupId];
+  }
+  return (await Group.find({ 'members.user': req.user.id }).select('_id')).map((g) => g._id);
 }
 
 // GET /api/insights

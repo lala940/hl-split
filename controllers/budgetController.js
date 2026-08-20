@@ -39,6 +39,12 @@ exports.getSuggestion = catchAsync(async (req, res, next) => {
   const { group: groupId } = req.query;
   if (!groupId) return next(new AppError('A group id is required.', 400));
 
+  // Without this check, any logged-in user could pass any group's id here
+  // and get back an AI-suggested budget derived from that group's private
+  // spending history — even for a group they're not a member of.
+  const group = await Group.findOne({ _id: groupId, 'members.user': req.user.id });
+  if (!group) return next(new AppError('Group not found.', 404));
+
   const amount = await suggestBudget(groupId);
   res.status(200).json({ amount });
 });

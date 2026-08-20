@@ -98,7 +98,7 @@ const rules = {
     ])],
   },
   generateReport: {
-    format: [isIn('Format', ['PDF statement', 'CSV export'])],
+    format: [isIn('Format', ['PDF statement', 'CSV export', 'Excel export'])],
   },
   contactForm: {
     name: [required('Name')],

@@ -21,11 +21,20 @@ exports.chat = catchAsync(async (req, res, next) => {
 // GET /api/advisor/savings-recommendations?group=<id>
 // Personalized Savings Recommendations — real category/trend spending
 // data turned into concrete tips, with an AI-personalised headline.
-exports.getSavingsRecommendations = catchAsync(async (req, res) => {
+exports.getSavingsRecommendations = catchAsync(async (req, res, next) => {
   const { group: groupId } = req.query;
-  const groupIds = groupId
-    ? [groupId]
-    : (await Group.find({ 'members.user': req.user.id }).select('_id')).map((g) => g._id);
+  let groupIds;
+  if (groupId) {
+    // Same access-control gap as insightController: without this check,
+    // any logged-in user could pull another group's spending breakdown
+    // (and, below, its private monthly budget limit) just by knowing or
+    // guessing its id.
+    const group = await Group.findOne({ _id: groupId, 'members.user': req.user.id });
+    if (!group) return next(new AppError('Group not found.', 404));
+    groupIds = [groupId];
+  } else {
+    groupIds = (await Group.find({ 'members.user': req.user.id }).select('_id')).map((g) => g._id);
+  }
 
   const since = new Date();
   since.setMonth(since.getMonth() - 5);

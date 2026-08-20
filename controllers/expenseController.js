@@ -2,7 +2,7 @@ const Expense = require('../models/Expense');
 const Group = require('../models/Group');
 const Budget = require('../models/Budget');
 const notificationController = require('./notificationController');
-const { catchAsync, AppError, buildEqualSplits, buildCustomSplits } = require('../utils/helpers');
+const { catchAsync, AppError, buildEqualSplits, buildCustomSplits, escapeRegex } = require('../utils/helpers');
 const { parseVoiceExpense } = require('../utils/aiVoiceExpenseParser');
 const { parseSearchQuery } = require('../utils/aiExpenseSearch');
 const { sendMail } = require('../utils/emailSender');
@@ -33,6 +33,14 @@ exports.searchExpenses = catchAsync(async (req, res, next) => {
   const groupNameById = Object.fromEntries(userGroups.map((g) => [g._id.toString(), g.name]));
   const groupCurrencyById = Object.fromEntries(userGroups.map((g) => [g._id.toString(), g.currency || 'INR']));
 
+  // If a specific group was requested, it must be one the user is actually
+  // in — otherwise `group` could be any group id at all and this would
+  // return that group's full expense list (amounts, descriptions, who
+  // paid) to someone who was never a member of it.
+  if (group && !groupIds.includes(group)) {
+    return next(new AppError('Group not found.', 404));
+  }
+
   const scopedGroups = group ? userGroups.filter((g) => g._id.toString() === group) : userGroups;
   const memberNames = Array.from(
     new Set(scopedGroups.flatMap((g) => g.members.map((m) => m.user.name).filter(Boolean)))
@@ -52,7 +60,7 @@ exports.searchExpenses = catchAsync(async (req, res, next) => {
     if (parsed.from) filter.date.$gte = parsed.from;
     if (parsed.to) filter.date.$lte = parsed.to;
   }
-  if (parsed.keyword) filter.description = { $regex: parsed.keyword, $options: 'i' };
+  if (parsed.keyword) filter.description = { $regex: escapeRegex(parsed.keyword), $options: 'i' };
 
   let expenses = await Expense.find(filter).populate('paidBy', 'name').sort({ date: -1 }).limit(200);
 
@@ -191,13 +199,20 @@ exports.addExpense = catchAsync(async (req, res, next) => {
 });
 
 // GET /api/expenses?group=&category=&from=&to=&q=
-exports.getExpenses = catchAsync(async (req, res) => {
+exports.getExpenses = catchAsync(async (req, res, next) => {
   const { group, category, from, to, q } = req.query;
 
   const userGroups = await Group.find({ 'members.user': req.user.id }).select('_id name currency');
   const groupIds = userGroups.map((g) => g._id.toString());
   const groupNameById = Object.fromEntries(userGroups.map((g) => [g._id.toString(), g.name]));
   const groupCurrencyById = Object.fromEntries(userGroups.map((g) => [g._id.toString(), g.currency || 'INR']));
+
+  // Same access-control gap as searchExpenses above: without this check
+  // `group` could be any group id, not just one of the caller's own, and
+  // would return that group's expenses to a non-member.
+  if (group && !groupIds.includes(group)) {
+    return next(new AppError('Group not found.', 404));
+  }
 
   const filter = { group: { $in: group ? [group] : groupIds } };
   if (category) filter.category = category;
@@ -206,7 +221,7 @@ exports.getExpenses = catchAsync(async (req, res) => {
     if (from) filter.date.$gte = new Date(from);
     if (to) filter.date.$lte = new Date(to);
   }
-  if (q) filter.description = { $regex: q, $options: 'i' };
+  if (q) filter.description = { $regex: escapeRegex(q), $options: 'i' };
 
   const expenses = await Expense.find(filter).populate('paidBy', 'name').sort({ date: -1 }).limit(200);
 
