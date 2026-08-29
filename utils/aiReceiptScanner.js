@@ -23,6 +23,21 @@ function withTimeout(promise, ms) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+/**
+ * Pulls the JSON object out of Gemini's raw text response, regardless of
+ * whatever the model wrapped around it — a ```json fence (with or without
+ * a trailing newline our old regex missed), a leading "Here's the JSON:"
+ * preamble, or trailing commentary. Much more robust than trying to strip
+ * specific fence patterns, since it just takes everything between the
+ * first "{" and the last "}".
+ */
+function extractJsonObject(text) {
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start === -1 || end === -1 || end < start) return text.trim();
+  return text.slice(start, end + 1);
+}
+
 const PROMPT = `You are a receipt-scanning assistant. Read the attached receipt image and
 return STRICT JSON only, no commentary, no markdown fences, in this exact shape:
 {
@@ -81,16 +96,17 @@ async function scanReceipt(imageInput, mimeType) {
     throw new AppError('Could not reach the AI scanner right now. Please try again.', 503);
   }
 
-  const cleaned = raw.trim().replace(/^```json\s*|```$/g, '').trim();
+  const cleaned = extractJsonObject(raw);
 
   let parsed;
   try {
     parsed = JSON.parse(cleaned);
   } catch (err) {
-    // The model's response wasn't valid JSON — almost always means the
-    // receipt itself was too blurry/dark/cropped for it to read reliably,
-    // not a bug in our code, so this is a 422 (client should retake the
-    // photo) rather than a 500.
+    // Log what Gemini actually sent back — without this, every parse
+    // failure was a black box with no way to tell whether the receipt
+    // was genuinely unreadable or the model just wrapped valid JSON in
+    // something our cleanup didn't anticipate.
+    console.error('[aiReceiptScanner] Could not parse Gemini response as JSON. Raw response was:\n', raw);
     throw new AppError('Could not read that receipt clearly. Try a sharper, well-lit photo.', 422);
   }
 
