@@ -143,6 +143,8 @@
       }
     });
 
+    document.getElementById('aiSuggestBtn').addEventListener('click', getAISuggestions);
+
     document.getElementById('photoInput').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
@@ -162,6 +164,81 @@
         e.target.value = '';
       }
     });
+  }
+
+  async function getAISuggestions() {
+    const { api, toast, loader } = window.AISplitwise;
+    const esc = safeEscapeHtml;
+    const btn = document.getElementById('aiSuggestBtn');
+    const resultEl = document.getElementById('aiSuggestionsResult');
+    const originCity = document.getElementById('aiOriginCity').value.trim();
+
+    btn.disabled = true;
+    loader.show('Asking AI for hotels, tickets & places…');
+    resultEl.innerHTML = `<p class="mb-0 muted">Thinking&hellip;</p>`;
+
+    try {
+      const q = originCity ? `?originCity=${encodeURIComponent(originCity)}` : '';
+      const s = await api.get(`/trips/${tripId}/ai-suggestions${q}`);
+      renderAISuggestions(s);
+    } catch (err) {
+      resultEl.innerHTML = `<p class="mb-0 muted">Couldn't get suggestions right now. ${esc(err.message || '')}</p>`;
+      toast.error(err.message || 'Could not get AI suggestions.');
+    } finally {
+      loader.hide();
+      btn.disabled = false;
+    }
+  }
+
+  function renderAISuggestions(s) {
+    const esc = safeEscapeHtml;
+    const resultEl = document.getElementById('aiSuggestionsResult');
+    if (!resultEl) return;
+
+    const hotelsHtml = (s.hotels || []).map((h) => `
+      <div class="item-row">
+        <strong>${esc(h.name)}</strong> <span class="hint">&middot; ${esc(h.area)}</span>
+        <div class="meta amount" style="color:var(--forest);">${esc(h.priceRange || '')}</div>
+        <div class="meta">${esc(h.whyStay || '')}</div>
+      </div>
+    `).join('') || '<p class="mb-0 muted">No hotel suggestions.</p>';
+
+    const transportHtml = (s.transport || []).map((t) => `
+      <div class="item-row">
+        <span class="badge">${esc(t.mode)}</span>
+        <div class="meta mt-8">${esc(t.summary || '')}</div>
+        ${t.tip ? `<div class="meta">Tip: ${esc(t.tip)}</div>` : ''}
+      </div>
+    `).join('') || '<p class="mb-0 muted">No transport suggestions.</p>';
+
+    const placesHtml = (s.places || []).map((p) => `
+      <div class="item-row">
+        <strong>${esc(p.name)}</strong> <span class="hint">&middot; ${esc(p.area)}</span>
+        <div class="meta">${esc(p.whyVisit || '')}</div>
+      </div>
+    `).join('') || '<p class="mb-0 muted">No place suggestions.</p>';
+
+    const tipsHtml = (s.tips || []).map((t) => `<li>${esc(t)}</li>`).join('');
+
+    resultEl.innerHTML = `
+      ${s.destinationSummary ? `<p class="mt-8">${esc(s.destinationSummary)}</p>` : ''}
+      <div class="grid grid-3">
+        <div>
+          <h3>Hotel areas</h3>
+          ${hotelsHtml}
+        </div>
+        <div>
+          <h3>How to get there</h3>
+          ${transportHtml}
+        </div>
+        <div>
+          <h3>Places to visit</h3>
+          ${placesHtml}
+        </div>
+      </div>
+      ${tipsHtml ? `<h3 class="mt-16">Tips</h3><ul class="mb-0">${tipsHtml}</ul>` : ''}
+      <p class="hint mt-16 mb-0">AI-generated general guidance, not live prices or availability &mdash; always verify before booking.</p>
+    `;
   }
 
   function renderHotels(hotels) {

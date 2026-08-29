@@ -1,6 +1,7 @@
 const Trip = require('../models/Trip');
 const Group = require('../models/Group');
 const { catchAsync, AppError } = require('../utils/helpers');
+const { suggestTripPlan } = require('../utils/aiTripSuggester');
 
 /** Trips are private to their owner, but if linked to a group, any group member may view them too. */
 async function findAccessibleTrip(tripId, userId) {
@@ -249,4 +250,24 @@ exports.setCoverPhoto = catchAsync(async (req, res, next) => {
   trip.coverPhoto = url;
   await trip.save();
   res.status(200).json(serializeTrip(trip));
+});
+
+/* ------------------------------ AI suggestions ------------------------------ */
+
+// GET /api/trips/:id/ai-suggestions?originCity=Ahmedabad
+// Gemini-backed: suggests hotel areas, how to get there, and places to visit
+// for this trip's destination. General knowledge, not live prices/booking.
+exports.getAISuggestions = catchAsync(async (req, res, next) => {
+  const trip = await findAccessibleTrip(req.params.id, req.user.id);
+  if (!trip) return next(new AppError('Trip not found.', 404));
+
+  const suggestions = await suggestTripPlan({
+    destination: trip.destination,
+    originCity: req.query.originCity || '',
+    startDate: trip.startDate,
+    endDate: trip.endDate,
+    budget: trip.budget,
+  });
+
+  res.status(200).json(suggestions);
 });

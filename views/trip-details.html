@@ -170,6 +170,22 @@ input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--fore
 
       <hr class="divider-dash">
 
+      <div class="flex between wrap-flex" style="align-items:center;">
+        <div>
+          <span class="stamp stamp-ai">AI tool</span>
+          <h2 class="mt-8" style="margin-bottom:2px;">AI trip suggestions</h2>
+          <p class="mb-0 hint">Ask AI for hotel areas, how to get there, and places to visit &mdash; general guidance, not live prices. Always verify before booking.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="aiSuggestBtn" style="white-space:nowrap;">Get AI suggestions</button>
+      </div>
+      <div class="field mt-16" style="max-width:320px;">
+        <label for="aiOriginCity">Traveling from (optional)</label>
+        <input type="text" id="aiOriginCity" placeholder="Ahmedabad">
+      </div>
+      <div class="mt-16" id="aiSuggestionsResult"></div>
+
+      <hr class="divider-dash">
+
       <div class="grid grid-2" style="align-items:start;">
         <!-- Hotels -->
         <div>
