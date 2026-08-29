@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+  // Applied before first paint to avoid a flash of the light theme.
+  (function(){try{
+    var t = localStorage.getItem('hlsplit_theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}})();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1B4332">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <title>Trip planner &middot; HL Split</title>
+  <style>
+/* ============================================================
+   AI-Splitwise design system — "Ledger & Receipt" theme
+   ============================================================ */
+:root{
+  --ink:#1A1E1B;
+  --ink-soft:#586158;
+  --paper:#EFF2ED;
+  --card:#FFFFFF;
+  --forest:#1B4332;
+  --forest-2:#2D6A4F;
+  --gold:#E3A008;
+  --rust:#C1440E;
+  --line:#D8D3C4;
+  --radius:14px;
+  --shadow:0 1px 2px rgba(27,67,50,.06), 0 8px 24px rgba(27,67,50,.07);
+  --font-display:'Fraunces',serif;
+  --font-body:'Work Sans',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+}
+[data-theme="dark"]{
+  --ink:#E8ECE6;
+  --ink-soft:#9FAC9B;
+  --paper:#11241A;
+  --card:#16301F;
+  --forest:#3F8F63;
+  --forest-2:#5CBD86;
+  --gold:#F4C430;
+  --rust:#E2703F;
+  --line:#2A4634;
+  --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.35);
+}
+[data-theme="dark"] .navbar{ background:#0E2016; }
+[data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea{
+  background:var(--card); color:var(--ink); border-color:var(--line);
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0; background:var(--paper);
+  background-image:radial-gradient(circle at 1px 1px, rgba(27,67,50,.06) 1px, transparent 0);
+  background-size:22px 22px;
+  color:var(--ink); font-family:var(--font-body); font-size:15.5px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:var(--font-display); color:var(--forest); margin:0 0 .4em; line-height:1.15; font-weight:700;}
+h1{font-size:clamp(1.9rem,3vw,2.7rem); font-weight:800;}
+h2{font-size:clamp(1.4rem,2.2vw,1.9rem);}
+h3{font-size:1.15rem;}
+p{margin:0 0 1em; color:var(--ink-soft);}
+a{color:var(--forest-2); text-decoration:none;}
+a:hover{text-decoration:underline;}
+.mono{font-family:var(--font-mono);}
+img{max-width:100%;}
+button{font-family:inherit;}
+:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+@media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+
+.wrap{max-width:1120px; margin:0 auto; padding:0 28px;}
+main{padding:40px 0 80px;}
+
+.perf-card{
+  height:11px;
+  background-image:radial-gradient(circle at 6px 11px, transparent 5.5px, var(--card) 6px);
+  background-size:14px 11px; background-repeat:repeat-x; background-position:top left;
+  margin-bottom:-1px;
+}
+.perf-card-bottom{
+  height:11px;
+  background-image:radial-gradient(circle at 6px 0, transparent 5.5px, var(--card) 6px);
+  background-size:14px 11px; background-repeat:repeat-x; background-position:bottom left;
+  margin-top:-1px;
+}
+
+.stamp{
+  display:inline-flex; align-items:center; gap:5px;
+  font-family:var(--font-mono); font-size:.68rem; font-weight:600;
+  letter-spacing:.06em; text-transform:uppercase;
+  padding:4px 10px; border-radius:5px; border:1.5px solid currentColor;
+  transform:rotate(-2deg);
+}
+.stamp-ai{color:var(--forest-2);}
+
+label{display:block; font-size:.82rem; font-weight:600; color:var(--forest); margin-bottom:6px;}
+.field{margin-bottom:18px;}
+.hint{font-size:.76rem; color:var(--ink-soft); margin-top:5px;}
+input[type=text], input[type=number], input[type=date], select, textarea{
+  width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:8px;
+  background:var(--card); font-family:var(--font-body); font-size:.92rem; color:var(--ink);
+}
+textarea{resize:vertical; min-height:80px;}
+input:focus, select:focus, textarea:focus{
+  outline:none; border-color:var(--forest-2); box-shadow:0 0 0 3px rgba(45,106,79,.14);
+}
+.input-icon{position:relative;}
+.input-icon input{padding-left:38px;}
+.input-icon .ic{position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--ink-soft);}
+
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:11px 20px; border-radius:9px; border:1px solid transparent;
+  font-weight:600; font-size:.9rem; cursor:pointer;
+  transition:transform .12s ease, box-shadow .12s ease;
+}
+.btn:hover{text-decoration:none;}
+.btn:active{transform:translateY(1px);}
+.btn-primary{background:var(--forest); color:#fff;}
+.btn-primary:hover{background:var(--forest-2); color:#fff;}
+.btn-ghost{background:transparent; color:var(--forest); border-color:var(--line);}
+.btn-ghost:hover{background:var(--card); border-color:var(--forest);}
+.btn-block{width:100%;}
+.btn-sm{padding:7px 14px; font-size:.8rem; border-radius:7px;}
+.btn[disabled]{opacity:.5; cursor:not-allowed;}
+
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:24px;
+}
+.receipt-card{
+  background:var(--card); border:1px solid var(--line); border-top:none;
+  border-radius:0 0 var(--radius) var(--radius); box-shadow:var(--shadow);
+  padding:22px 24px 24px;
+}
+.grid{display:grid; gap:20px;}
+.grid-2{grid-template-columns:repeat(2,1fr);}
+
+.badge{
+  display:inline-block; padding:3px 9px; border-radius:20px;
+  font-size:.7rem; font-weight:600; font-family:var(--font-mono);
+  background:rgba(27,67,50,.08); color:var(--forest);
+}
+.badge-planning{background:rgba(88,97,88,.12); color:var(--ink-soft);}
+.badge-upcoming{background:rgba(227,160,8,.16); color:#8a6404;}
+[data-theme="dark"] .badge-upcoming{color:var(--gold);}
+.badge-ongoing{background:rgba(45,106,79,.16); color:var(--forest-2);}
+.badge-completed{background:rgba(27,67,50,.08); color:var(--forest);}
+.badge-cancelled{background:rgba(193,68,14,.12); color:var(--rust);}
+
+.trip-card{
+  display:block; border:1px solid var(--line); border-radius:var(--radius);
+  overflow:hidden; background:var(--card); box-shadow:var(--shadow); color:var(--ink);
+}
+.trip-card:hover{text-decoration:none; border-color:var(--forest-2);}
+.trip-cover{
+  height:130px; background:var(--paper); background-size:cover; background-position:center;
+  display:flex; align-items:flex-end; justify-content:flex-start; position:relative;
+}
+.trip-cover-empty{display:flex; align-items:center; justify-content:center; color:var(--ink-soft); font-family:var(--font-mono); font-size:.72rem;}
+.trip-body{padding:16px;}
+.trip-dates{font-family:var(--font-mono); font-size:.74rem; color:var(--ink-soft); margin-top:4px;}
+
+.divider-dash{border:none; border-top:1px dashed var(--line); margin:24px 0;}
+.mt-8{margin-top:8px;} .mt-16{margin-top:16px;} .mt-24{margin-top:24px;}
+.mb-0{margin-bottom:0;}
+.muted{color:var(--ink-soft);}
+.flex{display:flex;} .between{justify-content:space-between;} .center{align-items:center;}
+.gap-8{gap:8px;} .gap-12{gap:12px;}
+
+@media (max-width:860px){ .grid-2{grid-template-columns:1fr;} }
+@media (max-width:480px){ .wrap{padding:0 16px;} h1{font-size:clamp(1.5rem,7vw,2rem);} }
+
+  </style>
+</head>
+<body>
+  <main>
+    <div class="wrap">
+      <span class="stamp stamp-ai">Tour plan</span>
+      <h1 class="mt-8">Trip planner</h1>
+      <p style="max-width:600px;">Plan a trip end-to-end &mdash; hotels, train / bus / flight tickets, and a photo gallery, all in one place. Link it to a group so everyone can see the plan.</p>
+
+      <div class="grid grid-2 mt-24" style="align-items:start;">
+        <div>
+          <h2>New trip</h2>
+          <div class="perf-card mt-16"></div>
+          <div class="receipt-card">
+            <form id="tripForm">
+              <div class="field">
+                <label for="ttitle">Trip title</label>
+                <input type="text" id="ttitle" placeholder="Goa with the gang" required>
+              </div>
+              <div class="field">
+                <label for="tdestination">Destination</label>
+                <input type="text" id="tdestination" placeholder="Goa, India" required>
+              </div>
+              <div class="grid grid-2" style="gap:16px;">
+                <div class="field">
+                  <label for="tstart">Start date</label>
+                  <input type="date" id="tstart" required>
+                </div>
+                <div class="field">
+                  <label for="tend">End date</label>
+                  <input type="date" id="tend" required>
+                </div>
+              </div>
+              <div class="field">
+                <label for="tbudget">Budget (optional)</label>
+                <div class="input-icon"><span class="ic">&#8377;</span><input type="number" id="tbudget" placeholder="20000"></div>
+              </div>
+              <div class="field">
+                <label for="tgroup">Link to a group (optional)</label>
+                <select id="tgroup"><option value="">Personal trip</option></select>
+                <p class="hint">Linking a group lets everyone in it see and add to this trip plan.</p>
+              </div>
+              <div class="field">
+                <label for="tdesc">Notes (optional)</label>
+                <textarea id="tdesc" placeholder="Anything worth remembering — visa needed, packing list, itinerary ideas&hellip;"></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Create trip</button>
+            </form>
+          </div>
+          <div class="perf-card-bottom"></div>
+        </div>
+
+        <div>
+          <h2>Your trips</h2>
+          <div class="mt-16" data-list="trips">
+            <p class="mb-0 muted" style="text-align:center; padding:20px 0;">Loading your trips&hellip;</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="app-footer" style="background:var(--forest); color:rgba(255,255,255,.65); margin-top:40px;">
+    <div class="wrap" style="padding:22px 28px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; font-size:.78rem;">
+      <span class="mono">HL SPLIT &middot; LEDGER v1.0</span>
+      <span>&copy; 2026 HL Split &middot; <a href="about.html" style="color:rgba(255,255,255,.75);">About</a> &middot; <a href="contact.html" style="color:rgba(255,255,255,.75);">Contact</a> &middot; <a href="settings.html" style="color:rgba(255,255,255,.75);">Settings</a></span>
+    </div>
+  </footer>
+
+  <script src="/js/common/utils.js"></script>
+  <script src="/js/common/pwa.js"></script>
+  <script src="/js/common/theme.js"></script>
+  <script src="/js/common/i18n.js"></script>
+  <script src="/js/common/auth.js"></script>
+  <script src="/js/common/api.js"></script>
+  <script src="/js/common/toast.js"></script>
+  <script src="/js/common/loader.js"></script>
+  <script src="/js/notifications/notification.js"></script>
+  <script src="/js/trips/tripPlanner.js"></script>
+</body>
+</html>

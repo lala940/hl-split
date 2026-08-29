@@ -36,6 +36,7 @@ const reportRoutes = require('./routes/reportRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const advisorRoutes = require('./routes/advisorRoutes');
 const goalRoutes = require('./routes/goalRoutes');
+const tripRoutes = require('./routes/tripRoutes');
 
 
 // Fail fast in production if secrets are missing/left at their insecure
@@ -135,6 +136,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/advisor', aiLimiter, advisorRoutes); // Gemini-backed
 app.use('/api/goals', goalRoutes);
+app.use('/api/trips', tripRoutes);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok', uptime: process.uptime() });

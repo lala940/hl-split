@@ -15,6 +15,7 @@ const DESTINATIONS = {
   receipt: path.join(UPLOAD_ROOT, 'receipts'),
   receipts: path.join(UPLOAD_ROOT, 'receipts'), // batch-scan field, see uploadMiddleware.uploadMultipleReceipts
   avatar: path.join(UPLOAD_ROOT, 'avatars'),
+  tripPhotos: path.join(UPLOAD_ROOT, 'trips'), // trip-planner gallery, see uploadMiddleware.uploadTripPhotos
 };
 
 Object.values(DESTINATIONS).forEach((dir) => {
@@ -25,6 +26,7 @@ const ALLOWED_MIME_TYPES = {
   receipt: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
   receipts: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
   avatar: ['image/jpeg', 'image/png', 'image/webp'],
+  tripPhotos: ['image/jpeg', 'image/png', 'image/webp'],
 };
 
 const storage = multer.diskStorage({

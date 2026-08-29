@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+  (function(){try{
+    var t = localStorage.getItem('hlsplit_theme');
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  }catch(e){}})();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#1B4332">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <title>Trip details &middot; HL Split</title>
+  <style>
+:root{
+  --ink:#1A1E1B; --ink-soft:#586158; --paper:#EFF2ED; --card:#FFFFFF;
+  --forest:#1B4332; --forest-2:#2D6A4F; --gold:#E3A008; --rust:#C1440E; --line:#D8D3C4;
+  --radius:14px; --shadow:0 1px 2px rgba(27,67,50,.06), 0 8px 24px rgba(27,67,50,.07);
+  --font-display:'Fraunces',serif; --font-body:'Work Sans',sans-serif; --font-mono:'IBM Plex Mono',monospace;
+}
+[data-theme="dark"]{
+  --ink:#E8ECE6; --ink-soft:#9FAC9B; --paper:#11241A; --card:#16301F;
+  --forest:#3F8F63; --forest-2:#5CBD86; --gold:#F4C430; --rust:#E2703F; --line:#2A4634;
+  --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.35);
+}
+[data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea{ background:var(--card); color:var(--ink); border-color:var(--line); }
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--paper);
+  background-image:radial-gradient(circle at 1px 1px, rgba(27,67,50,.06) 1px, transparent 0);
+  background-size:22px 22px;
+  color:var(--ink); font-family:var(--font-body); font-size:15.5px; line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:var(--font-display); color:var(--forest); margin:0 0 .4em; line-height:1.15; font-weight:700;}
+h1{font-size:clamp(1.7rem,3vw,2.4rem); font-weight:800;}
+h2{font-size:1.3rem;}
+h3{font-size:1.05rem;}
+p{margin:0 0 1em; color:var(--ink-soft);}
+a{color:var(--forest-2); text-decoration:none;}
+a:hover{text-decoration:underline;}
+.mono{font-family:var(--font-mono);}
+img{max-width:100%;}
+button{font-family:inherit;}
+:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+
+.wrap{max-width:1120px; margin:0 auto; padding:0 28px;}
+main{padding:40px 0 80px;}
+
+.stamp{
+  display:inline-flex; align-items:center; gap:5px; font-family:var(--font-mono); font-size:.68rem; font-weight:600;
+  letter-spacing:.06em; text-transform:uppercase; padding:4px 10px; border-radius:5px; border:1.5px solid currentColor; transform:rotate(-2deg);
+}
+.stamp-ai{color:var(--forest-2);}
+
+label{display:block; font-size:.78rem; font-weight:600; color:var(--forest); margin-bottom:5px;}
+.field{margin-bottom:14px;}
+.hint{font-size:.76rem; color:var(--ink-soft); margin-top:5px;}
+input[type=text], input[type=number], input[type=date], input[type=datetime-local], input[type=file], select, textarea{
+  width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px;
+  background:var(--card); font-family:var(--font-body); font-size:.88rem; color:var(--ink);
+}
+textarea{resize:vertical; min-height:60px;}
+input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--forest-2); box-shadow:0 0 0 3px rgba(45,106,79,.14); }
+.input-icon{position:relative;}
+.input-icon input{padding-left:34px;}
+.input-icon .ic{position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--ink-soft); font-size:.85rem;}
+
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:10px 18px; border-radius:9px; border:1px solid transparent;
+  font-weight:600; font-size:.87rem; cursor:pointer;
+}
+.btn:hover{text-decoration:none;}
+.btn-primary{background:var(--forest); color:#fff;}
+.btn-primary:hover{background:var(--forest-2); color:#fff;}
+.btn-ghost{background:transparent; color:var(--forest); border-color:var(--line);}
+.btn-ghost:hover{background:var(--card); border-color:var(--forest);}
+.btn-danger{background:#fff; color:var(--rust); border-color:var(--rust);}
+.btn-danger:hover{background:var(--rust); color:#fff;}
+.btn-block{width:100%;}
+.btn-sm{padding:6px 12px; font-size:.78rem; border-radius:7px;}
+.btn[disabled]{opacity:.5; cursor:not-allowed;}
+
+.card{ background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:22px; }
+.grid{display:grid; gap:18px;}
+.grid-2{grid-template-columns:repeat(2,1fr);}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+
+.badge{ display:inline-block; padding:3px 9px; border-radius:20px; font-size:.7rem; font-weight:600; font-family:var(--font-mono); background:rgba(27,67,50,.08); color:var(--forest); }
+.badge-planning{background:rgba(88,97,88,.12); color:var(--ink-soft);}
+.badge-upcoming{background:rgba(227,160,8,.16); color:#8a6404;}
+[data-theme="dark"] .badge-upcoming{color:var(--gold);}
+.badge-ongoing{background:rgba(45,106,79,.16); color:var(--forest-2);}
+.badge-completed{background:rgba(27,67,50,.08); color:var(--forest);}
+.badge-cancelled{background:rgba(193,68,14,.12); color:var(--rust);}
+
+.item-row{ border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:10px; background:var(--paper); }
+.item-row .flex{display:flex;} .item-row .between{justify-content:space-between;} .item-row .center{align-items:center;}
+.item-row .amount{font-family:var(--font-mono); font-weight:600; color:var(--forest);}
+.item-row .meta{font-size:.78rem; color:var(--ink-soft); margin-top:4px;}
+
+.photo-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; }
+.photo-thumb{ position:relative; border-radius:10px; overflow:hidden; aspect-ratio:1/1; border:1px solid var(--line); }
+.photo-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+.photo-thumb .photo-del{
+  position:absolute; top:5px; right:5px; width:24px; height:24px; border-radius:50%;
+  background:rgba(0,0,0,.55); color:#fff; border:none; cursor:pointer; font-size:.8rem; line-height:1;
+}
+.photo-thumb .photo-cover-btn{
+  position:absolute; bottom:5px; left:5px; font-size:.62rem; font-family:var(--font-mono);
+  background:rgba(0,0,0,.55); color:#fff; border:none; border-radius:5px; padding:3px 6px; cursor:pointer;
+}
+.photo-thumb.is-cover{ outline:2px solid var(--gold); }
+
+.divider-dash{border:none; border-top:1px dashed var(--line); margin:22px 0;}
+.mt-8{margin-top:8px;} .mt-16{margin-top:16px;} .mt-24{margin-top:24px;}
+.mb-0{margin-bottom:0;}
+.muted{color:var(--ink-soft);}
+.flex{display:flex;} .between{justify-content:space-between;} .center{align-items:center;} .wrap-flex{flex-wrap:wrap;}
+.gap-8{gap:8px;} .gap-12{gap:12px;}
+
+@media (max-width:860px){ .grid-2, .grid-3{grid-template-columns:1fr;} }
+@media (max-width:480px){ .wrap{padding:0 16px;} }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="wrap">
+      <p class="mb-0"><a href="trip-planner.html">&larr; All trips</a></p>
+
+      <div class="flex between wrap-flex" style="align-items:flex-start; gap:16px;">
+        <div>
+          <span class="stamp stamp-ai">Tour plan</span>
+          <h1 class="mt-8" id="tripTitle">Loading&hellip;</h1>
+          <p class="mb-0" id="tripMeta">&nbsp;</p>
+        </div>
+        <div class="flex gap-8" style="align-items:center;">
+          <select id="tripStatus" class="btn-sm" style="width:auto; padding:8px 10px;">
+            <option value="planning">Planning</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="ongoing">Ongoing</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button type="button" class="btn btn-danger btn-sm" id="deleteTripBtn">Delete trip</button>
+        </div>
+      </div>
+
+      <div class="grid grid-3 mt-24">
+        <div class="card mb-0">
+          <span class="hint">TOTAL ESTIMATED COST</span>
+          <div class="mono" style="font-size:1.5rem; font-weight:700; color:var(--forest);" id="tripTotalCost">&#8377;0</div>
+        </div>
+        <div class="card mb-0">
+          <span class="hint">BUDGET</span>
+          <div class="mono" style="font-size:1.5rem; font-weight:700; color:var(--forest);" id="tripBudget">&#8377;0</div>
+        </div>
+        <div class="card mb-0">
+          <span class="hint">DESCRIPTION / NOTES</span>
+          <p class="mb-0" id="tripDescription" style="font-size:.85rem;">&mdash;</p>
+        </div>
+      </div>
+
+      <hr class="divider-dash">
+
+      <div class="grid grid-2" style="align-items:start;">
+        <!-- Hotels -->
+        <div>
+          <h2>Hotels</h2>
+          <div class="card mb-0">
+            <form id="hotelForm">
+              <div class="field"><label for="hname">Hotel name</label><input type="text" id="hname" placeholder="Taj Fort Aguada" required></div>
+              <div class="field"><label for="haddress">Address</label><input type="text" id="haddress" placeholder="Sinquerim, Goa"></div>
+              <div class="grid grid-2">
+                <div class="field"><label for="hcheckin">Check-in</label><input type="date" id="hcheckin"></div>
+                <div class="field"><label for="hcheckout">Check-out</label><input type="date" id="hcheckout"></div>
+              </div>
+              <div class="grid grid-2">
+                <div class="field"><label for="hbooking">Booking ref.</label><input type="text" id="hbooking" placeholder="Confirmation no."></div>
+                <div class="field"><label for="hcost">Cost</label><div class="input-icon"><span class="ic">&#8377;</span><input type="number" id="hcost" placeholder="0"></div></div>
+              </div>
+              <div class="field"><label for="hnotes">Notes</label><textarea id="hnotes" placeholder="Free breakfast, pool access, etc."></textarea></div>
+              <button type="submit" class="btn btn-primary btn-block btn-sm">Add hotel</button>
+            </form>
+          </div>
+          <div class="mt-16" data-list="hotels"></div>
+        </div>
+
+        <!-- Transport -->
+        <div>
+          <h2>Train / Bus / Flight tickets</h2>
+          <div class="card mb-0">
+            <form id="transportForm">
+              <div class="grid grid-2">
+                <div class="field">
+                  <label for="tmode">Mode</label>
+                  <select id="tmode">
+                    <option>Train</option><option>Bus</option><option>Flight</option><option>Cab</option><option>Other</option>
+                  </select>
+                </div>
+                <div class="field"><label for="toperator">Operator / no.</label><input type="text" id="toperator" placeholder="IndiGo 6E-204"></div>
+              </div>
+              <div class="grid grid-2">
+                <div class="field"><label for="tfrom">From</label><input type="text" id="tfrom" placeholder="Ahmedabad" required></div>
+                <div class="field"><label for="tto">To</label><input type="text" id="tto" placeholder="Goa" required></div>
+              </div>
+              <div class="grid grid-2">
+                <div class="field"><label for="tdeparture">Departure</label><input type="datetime-local" id="tdeparture"></div>
+                <div class="field"><label for="tarrival">Arrival</label><input type="datetime-local" id="tarrival"></div>
+              </div>
+              <div class="grid grid-2">
+                <div class="field"><label for="tbooking">Booking ref. / PNR</label><input type="text" id="tbooking" placeholder="PNR / ticket no."></div>
+                <div class="field"><label for="tseat">Seat</label><input type="text" id="tseat" placeholder="12A"></div>
+              </div>
+              <div class="field"><label for="tcost">Cost</label><div class="input-icon"><span class="ic">&#8377;</span><input type="number" id="tcost" placeholder="0"></div></div>
+              <button type="submit" class="btn btn-primary btn-block btn-sm">Add ticket</button>
+            </form>
+          </div>
+          <div class="mt-16" data-list="transports"></div>
+        </div>
+      </div>
+
+      <hr class="divider-dash">
+
+      <h2>Trip photos</h2>
+      <div class="card mb-0">
+        <div class="field mb-0">
+          <label for="photoInput">Add photos</label>
+          <input type="file" id="photoInput" accept="image/*" multiple>
+          <p class="hint mb-0">JPEG, PNG or WebP &middot; up to 10 photos at a time &middot; 10MB each.</p>
+        </div>
+      </div>
+      <div class="photo-grid mt-16" data-list="photos"></div>
+    </div>
+  </main>
+
+  <script src="/js/common/utils.js"></script>
+  <script src="/js/common/pwa.js"></script>
+  <script src="/js/common/theme.js"></script>
+  <script src="/js/common/i18n.js"></script>
+  <script src="/js/common/auth.js"></script>
+  <script src="/js/common/api.js"></script>
+  <script src="/js/common/toast.js"></script>
+  <script src="/js/common/loader.js"></script>
+  <script src="/js/notifications/notification.js"></script>
+  <script src="/js/trips/tripDetails.js"></script>
+</body>
+</html>

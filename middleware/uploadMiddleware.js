@@ -44,6 +44,9 @@ exports.uploadAvatar = wrap(upload.single('avatar'));
 // Optional: batch-scan multiple receipts at once, field name "receipts" (max 5)
 exports.uploadMultipleReceipts = wrap(upload.array('receipts', 5));
 
+// POST /api/trips/:id/photos — trip-planner gallery, field name "tripPhotos" (max 10 per request)
+exports.uploadTripPhotos = wrap(upload.array('tripPhotos', 10));
+
 /** Require that a file actually made it through (use after an upload* middleware). */
 exports.requireFile = (fieldLabel) => (req, res, next) => {
   if (!req.file && !(req.files && req.files.length)) {
