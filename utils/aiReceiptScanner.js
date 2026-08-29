@@ -7,7 +7,7 @@ const fs = require('fs');
 const model = require('../config/gemini');
 
 const CATEGORIES = ['Food & drink', 'Travel', 'Stay', 'Groceries', 'Utilities', 'Other'];
-const GEMINI_TIMEOUT_MS = 12000; // images take longer than plain-text prompts
+const GEMINI_TIMEOUT_MS = 30000; // images take longer than plain-text prompts
 
 function withTimeout(promise, ms) {
   let timer;
@@ -51,13 +51,15 @@ async function scanReceipt(imageInput, mimeType) {
   try {
     const result = await withTimeout(model.generateContent([PROMPT, imagePart]), GEMINI_TIMEOUT_MS);
     raw = result.response.text();
-  } catch (err) {
-    // Log the REAL cause to the server console. Previously this was
-    // swallowed entirely, so every failure just showed a generic 500
-    // with no way to tell what actually went wrong.
+    
+    } catch (err) {
     console.error('[aiReceiptScanner] Gemini call failed:', err?.status || err?.code || '', err?.message || err);
 
     const msg = String(err?.message || '');
+
+    if (msg === 'Gemini request timed out') {
+      throw new Error('The AI scanner is taking longer than usual. Please try again in a moment.');
+    }
     if (/API key not valid|API_KEY_INVALID|401|403/i.test(msg)) {
       throw new Error('The Gemini API key is missing or invalid. Check GEMINI_API_KEY in your .env file.');
     }
