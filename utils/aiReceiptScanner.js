@@ -5,9 +5,15 @@
  */
 const fs = require('fs');
 const model = require('../config/gemini');
+const { AppError } = require('./helpers');
 
 const CATEGORIES = ['Food & drink', 'Travel', 'Stay', 'Groceries', 'Utilities', 'Other'];
-const GEMINI_TIMEOUT_MS = 30000; // images take longer than plain-text prompts
+// Images take noticeably longer than plain-text prompts to process, and
+// from a hosted server (e.g. Render) the round-trip to Gemini can easily
+// run past 12s under normal network conditions — that was cutting off
+// otherwise-successful scans early and surfacing them as a hard failure.
+// Configurable via env so it can be tuned per-deployment without a code change.
+const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_RECEIPT_TIMEOUT_MS) || 30000;
 
 function withTimeout(promise, ms) {
   let timer;
@@ -51,25 +57,28 @@ async function scanReceipt(imageInput, mimeType) {
   try {
     const result = await withTimeout(model.generateContent([PROMPT, imagePart]), GEMINI_TIMEOUT_MS);
     raw = result.response.text();
-    
-    } catch (err) {
+  } catch (err) {
+    // Log the REAL cause to the server console. Previously this was
+    // swallowed entirely, so every failure just showed a generic 500
+    // with no way to tell what actually went wrong.
     console.error('[aiReceiptScanner] Gemini call failed:', err?.status || err?.code || '', err?.message || err);
 
     const msg = String(err?.message || '');
-
-    if (msg === 'Gemini request timed out') {
-      throw new Error('The AI scanner is taking longer than usual. Please try again in a moment.');
-    }
     if (/API key not valid|API_KEY_INVALID|401|403/i.test(msg)) {
-      throw new Error('The Gemini API key is missing or invalid. Check GEMINI_API_KEY in your .env file.');
+      throw new AppError('The Gemini API key is missing or invalid. Check GEMINI_API_KEY in your .env file.', 500);
     }
     if (/404|not found/i.test(msg)) {
-      throw new Error(`Gemini model "${process.env.GEMINI_MODEL || 'gemini-1.5-flash'}" was not found. Check GEMINI_MODEL in your .env file.`);
+      throw new AppError(`Gemini model "${process.env.GEMINI_MODEL || 'gemini-1.5-flash'}" was not found. Check GEMINI_MODEL in your .env file.`, 500);
     }
     if (/429|quota|rate/i.test(msg)) {
-      throw new Error('The AI scanner is rate-limited right now. Please wait a moment and try again.');
+      throw new AppError('The AI scanner is rate-limited right now. Please wait a moment and try again.', 429);
     }
-    throw new Error('Could not reach the AI scanner right now. Please try again.');
+    if (/timed out/i.test(msg)) {
+      // 503: this is Gemini/the network being slow, not a bug in our code —
+      // an operational, retry-worthy failure rather than a server error.
+      throw new AppError('The AI scanner is taking longer than usual. Please try again — a smaller or clearer photo can also help.', 503);
+    }
+    throw new AppError('Could not reach the AI scanner right now. Please try again.', 503);
   }
 
   const cleaned = raw.trim().replace(/^```json\s*|```$/g, '').trim();
@@ -78,11 +87,15 @@ async function scanReceipt(imageInput, mimeType) {
   try {
     parsed = JSON.parse(cleaned);
   } catch (err) {
-    throw new Error('Could not read that receipt clearly. Try a sharper, well-lit photo.');
+    // The model's response wasn't valid JSON — almost always means the
+    // receipt itself was too blurry/dark/cropped for it to read reliably,
+    // not a bug in our code, so this is a 422 (client should retake the
+    // photo) rather than a 500.
+    throw new AppError('Could not read that receipt clearly. Try a sharper, well-lit photo.', 422);
   }
 
   if (!parsed || !Array.isArray(parsed.items) || !parsed.items.length || !parsed.total) {
-    throw new Error('Could not find any line items on this receipt.');
+    throw new AppError('Could not find any line items on this receipt.', 422);
   }
 
   return {
