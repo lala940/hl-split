@@ -58,6 +58,10 @@
     renderHotels(trip.hotels || []);
     renderTransports(trip.transports || []);
     renderPhotos(trip.photos || [], trip.coverPhoto || '');
+
+    if (trip.aiSuggestions) {
+      renderAISuggestions({ ...trip.aiSuggestions, cached: true, generatedAt: trip.aiSuggestionsGeneratedAt });
+    }
   }
 
   function wireForms() {
@@ -143,7 +147,7 @@
       }
     });
 
-    document.getElementById('aiSuggestBtn').addEventListener('click', getAISuggestions);
+    document.getElementById('aiSuggestBtn').onclick = () => getAISuggestions(false);
 
     document.getElementById('photoInput').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
@@ -166,7 +170,7 @@
     });
   }
 
-  async function getAISuggestions() {
+  async function getAISuggestions(forceRegenerate) {
     const { api, toast, loader } = window.AISplitwise;
     const esc = safeEscapeHtml;
     const btn = document.getElementById('aiSuggestBtn');
@@ -174,12 +178,15 @@
     const originCity = document.getElementById('aiOriginCity').value.trim();
 
     btn.disabled = true;
-    loader.show('Asking AI for hotels, tickets & places…');
+    loader.show(forceRegenerate ? 'Regenerating suggestions…' : 'Asking AI for hotels, tickets & places…');
     resultEl.innerHTML = `<p class="mb-0 muted">Thinking&hellip;</p>`;
 
     try {
-      const q = originCity ? `?originCity=${encodeURIComponent(originCity)}` : '';
-      const s = await api.get(`/trips/${tripId}/ai-suggestions${q}`);
+      const params = new URLSearchParams();
+      if (originCity) params.set('originCity', originCity);
+      if (forceRegenerate) params.set('regenerate', 'true');
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      const s = await api.get(`/trips/${tripId}/ai-suggestions${qs}`);
       renderAISuggestions(s);
     } catch (err) {
       resultEl.innerHTML = `<p class="mb-0 muted">Couldn't get suggestions right now. ${esc(err.message || '')}</p>`;
@@ -193,7 +200,17 @@
   function renderAISuggestions(s) {
     const esc = safeEscapeHtml;
     const resultEl = document.getElementById('aiSuggestionsResult');
+    const btn = document.getElementById('aiSuggestBtn');
     if (!resultEl) return;
+
+    if (btn) {
+      btn.textContent = 'Regenerate suggestions';
+      btn.onclick = () => getAISuggestions(true);
+    }
+
+    const cacheNote = s.generatedAt
+      ? `<p class="hint mb-0">${s.cached ? 'Showing previously generated suggestions' : 'Freshly generated'} &middot; ${new Date(s.generatedAt).toLocaleString()}</p>`
+      : '';
 
     const hotelsHtml = (s.hotels || []).map((h) => `
       <div class="item-row">
@@ -222,6 +239,7 @@
 
     resultEl.innerHTML = `
       ${s.destinationSummary ? `<p class="mt-8">${esc(s.destinationSummary)}</p>` : ''}
+      ${cacheNote}
       <div class="grid grid-3">
         <div>
           <h3>Hotel areas</h3>

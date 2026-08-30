@@ -11,54 +11,8 @@
  * clearly as "AI suggestions, verify before booking".
  */
 const model = require('../config/gemini');
-const { AppError } = require('./helpers');
 
 const GEMINI_TIMEOUT_MS = 20000;
-
-// ---------------------------------------------------------------------
-// Response cache — a trip's destination/dates/budget rarely change
-// between one click of "Get AI suggestions" and the next, but Gemini's
-// free tier only allows a small number of requests per day (the quota
-// error seen in testing: "limit: 20, model: gemini-3.5-flash"). Caching
-// identical requests in memory means re-opening the same trip, or a
-// teammate clicking the button again, doesn't burn another unit of that
-// quota for a result that would come back basically the same anyway.
-// ---------------------------------------------------------------------
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-const cache = new Map(); // key -> { data, expiresAt }
-
-function cacheKey({ destination, originCity, startDate, endDate, budget }) {
-  return JSON.stringify({
-    d: String(destination || '').trim().toLowerCase(),
-    o: String(originCity || '').trim().toLowerCase(),
-    s: startDate || '',
-    e: endDate || '',
-    b: budget || '',
-  });
-}
-
-function getCached(key) {
-  const entry = cache.get(key);
-  if (!entry) return null;
-  if (Date.now() > entry.expiresAt) {
-    cache.delete(key);
-    return null;
-  }
-  return entry.data;
-}
-
-function setCached(key, data) {
-  cache.set(key, { data, expiresAt: Date.now() + CACHE_TTL_MS });
-  // Simple unbounded-growth guard — this is an in-memory cache with no
-  // persistence, so an occasional sweep of expired entries is enough;
-  // it never needs to survive a restart.
-  if (cache.size > 500) {
-    const now = Date.now();
-    for (const [k, v] of cache) {
-      if (now > v.expiresAt) cache.delete(k);
-    }
-  }
-}
 
 function withTimeout(promise, ms) {
   let timer;
@@ -66,20 +20,6 @@ function withTimeout(promise, ms) {
     timer = setTimeout(() => reject(new Error('Gemini request timed out')), ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
-
-/**
- * Pulls the JSON object out of Gemini's raw text response, regardless of
- * whatever the model wrapped around it — a ```json fence, a leading
- * "Here's the JSON:" preamble, or trailing commentary. Taking everything
- * between the first "{" and the last "}" is far more robust than trying
- * to strip specific fence patterns with a regex.
- */
-function extractJsonObject(text) {
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
-  if (start === -1 || end === -1 || end < start) return text.trim();
-  return text.slice(start, end + 1);
 }
 
 function buildPrompt({ destination, originCity, startDate, endDate, budget }) {
@@ -119,13 +59,7 @@ one sentence max. Base "hotels" and "places" on real, well-known areas/landmarks
  */
 async function suggestTripPlan(params) {
   if (!params || !params.destination || !params.destination.trim()) {
-    throw new AppError('A destination is required.', 400);
-  }
-
-  const key = cacheKey(params);
-  const cached = getCached(key);
-  if (cached) {
-    return { ...cached, cached: true };
+    throw new Error('A destination is required.');
   }
 
   const prompt = buildPrompt(params);
@@ -138,41 +72,37 @@ async function suggestTripPlan(params) {
     console.error('[aiTripSuggester] Gemini call failed:', err?.status || err?.code || '', err?.message || err);
     const msg = String(err?.message || '');
     if (msg === 'Gemini request timed out') {
-      throw new AppError('The AI trip suggester is taking longer than usual. Please try again in a moment.', 503);
+      throw new Error('The AI trip suggester is taking longer than usual. Please try again in a moment.');
     }
     if (/API key not valid|API_KEY_INVALID|401|403/i.test(msg)) {
-      throw new AppError('The Gemini API key is missing or invalid. Check GEMINI_API_KEY in your .env file.', 500);
+      throw new Error('The Gemini API key is missing or invalid. Check GEMINI_API_KEY in your .env file.');
     }
     if (/429|quota|rate/i.test(msg)) {
-      // Free-tier daily quota is small (20 requests/day at time of writing) —
-      // surface that explicitly rather than a generic rate-limit message,
-      // since "try again in a moment" is misleading when the quota resets
-      // once a day, not once a minute.
-      throw new AppError('The AI trip suggester has hit its daily usage limit on the free Gemini tier. Please try again tomorrow, or upgrade the Gemini API plan.', 429);
+      const isDailyQuota = /PerDay/i.test(msg);
+      if (isDailyQuota) {
+        throw new Error('The shared Gemini free-tier daily limit has been used up for today by your team. Suggestions are cached per trip, so already-generated ones will still show — try generating new ones again tomorrow, or switch to a paid Gemini API key.');
+      }
+      throw new Error('The AI trip suggester is rate-limited right now. Please wait a minute and try again.');
     }
-    throw new AppError('Could not reach the AI trip suggester right now. Please try again.', 503);
+    throw new Error('Could not reach the AI trip suggester right now. Please try again.');
   }
 
-  const cleaned = extractJsonObject(raw);
+  const cleaned = raw.trim().replace(/^```json\s*|```$/g, '').trim();
 
   let parsed;
   try {
     parsed = JSON.parse(cleaned);
   } catch (err) {
-    console.error('[aiTripSuggester] Could not parse Gemini response as JSON. Raw response was:\n', raw);
-    throw new AppError('Could not generate suggestions for that destination. Try rephrasing it (e.g. "Manali, Himachal Pradesh").', 422);
+    throw new Error('Could not generate suggestions for that destination. Try rephrasing it (e.g. "Manali, Himachal Pradesh").');
   }
 
-  const data = {
+  return {
     destinationSummary: parsed.destinationSummary || '',
     hotels: Array.isArray(parsed.hotels) ? parsed.hotels.slice(0, 6) : [],
     transport: Array.isArray(parsed.transport) ? parsed.transport.slice(0, 6) : [],
     places: Array.isArray(parsed.places) ? parsed.places.slice(0, 8) : [],
     tips: Array.isArray(parsed.tips) ? parsed.tips.slice(0, 5) : [],
   };
-
-  setCached(key, data);
-  return { ...data, cached: false };
 }
 
 module.exports = { suggestTripPlan };

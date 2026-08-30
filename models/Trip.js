@@ -89,6 +89,12 @@ const tripSchema = new mongoose.Schema(
     hotels: { type: [hotelSchema], default: [] },
     transports: { type: [transportSchema], default: [] },
     photos: { type: [photoSchema], default: [] },
+
+    // Cache of the last AI ("Get AI suggestions") result for this trip, so we
+    // don't re-hit the (shared, quota-limited) Gemini key on every page visit.
+    aiSuggestions: { type: mongoose.Schema.Types.Mixed, default: null },
+    aiSuggestionsOriginCity: { type: String, default: '' },
+    aiSuggestionsGeneratedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

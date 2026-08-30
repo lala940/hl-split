@@ -33,6 +33,8 @@ function serializeTrip(trip) {
     transports: trip.transports,
     photos: trip.photos,
     totalCost: trip.totalCost,
+    aiSuggestions: trip.aiSuggestions || null,
+    aiSuggestionsGeneratedAt: trip.aiSuggestionsGeneratedAt || null,
     createdAt: trip.createdAt,
   };
 }
@@ -254,20 +256,42 @@ exports.setCoverPhoto = catchAsync(async (req, res, next) => {
 
 /* ------------------------------ AI suggestions ------------------------------ */
 
-// GET /api/trips/:id/ai-suggestions?originCity=Ahmedabad
+// GET /api/trips/:id/ai-suggestions?originCity=Ahmedabad&regenerate=true
 // Gemini-backed: suggests hotel areas, how to get there, and places to visit
 // for this trip's destination. General knowledge, not live prices/booking.
+//
+// Cached on the trip: the free Gemini tier is shared across the whole team
+// and has a small daily request cap, so unless ?regenerate=true is passed
+// (or the origin city changes), we serve the last generated result instead
+// of calling Gemini again.
 exports.getAISuggestions = catchAsync(async (req, res, next) => {
   const trip = await findAccessibleTrip(req.params.id, req.user.id);
   if (!trip) return next(new AppError('Trip not found.', 404));
 
+  const originCity = req.query.originCity || '';
+  const forceRegenerate = req.query.regenerate === 'true';
+  const hasFreshCache = trip.aiSuggestions && trip.aiSuggestionsOriginCity === originCity;
+
+  if (hasFreshCache && !forceRegenerate) {
+    return res.status(200).json({
+      ...trip.aiSuggestions,
+      cached: true,
+      generatedAt: trip.aiSuggestionsGeneratedAt,
+    });
+  }
+
   const suggestions = await suggestTripPlan({
     destination: trip.destination,
-    originCity: req.query.originCity || '',
+    originCity,
     startDate: trip.startDate,
     endDate: trip.endDate,
     budget: trip.budget,
   });
 
-  res.status(200).json(suggestions);
+  trip.aiSuggestions = suggestions;
+  trip.aiSuggestionsOriginCity = originCity;
+  trip.aiSuggestionsGeneratedAt = new Date();
+  await trip.save();
+
+  res.status(200).json({ ...suggestions, cached: false, generatedAt: trip.aiSuggestionsGeneratedAt });
 });
