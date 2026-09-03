@@ -133,7 +133,18 @@ async function suggestTripPlan(params) {
 
   let raw;
   try {
-    const result = await withTimeout(model.generateContent(prompt), GEMINI_TIMEOUT_MS);
+    // Trip suggestions ask for a lot of structured data in one go (up to
+    // 6 hotels, 6 transport options, 8 places, 5 tips — each with several
+    // fields), which regularly exceeds the shared 1024-token default in
+    // config/gemini.js (that default is sized for simpler jobs like
+    // receipt scanning). Overriding maxOutputTokens just for this call
+    // avoids truncated, invalid JSON without loosening the limit for
+    // every other AI feature that shares this model instance.
+    const request = {
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { maxOutputTokens: 2048 },
+    };
+    const result = await withTimeout(model.generateContent(request), GEMINI_TIMEOUT_MS);
     raw = result.response.text();
   } catch (err) {
     console.error('[aiTripSuggester] Gemini call failed:', err?.status || err?.code || '', err?.message || err);
@@ -160,7 +171,16 @@ async function suggestTripPlan(params) {
   try {
     parsed = JSON.parse(cleaned);
   } catch (err) {
-    console.error('[aiTripSuggester] Could not parse Gemini response as JSON. Raw response was:\n', raw);
+    // A truncated response (hit maxOutputTokens before finishing valid
+    // JSON) and a genuinely malformed one both land here, but they need
+    // different guidance — check whether raw looks cut off mid-object
+    // (no closing brace at the very end) so the log makes the real cause
+    // obvious instead of always blaming the destination text.
+    const looksTruncated = !raw.trim().endsWith('}') && !raw.trim().endsWith('```');
+    console.error(
+      `[aiTripSuggester] Could not parse Gemini response as JSON${looksTruncated ? ' (response looks truncated — consider raising maxOutputTokens further)' : ''}. Raw response was:\n`,
+      raw
+    );
     throw new AppError('Could not generate suggestions for that destination. Try rephrasing it (e.g. "Manali, Himachal Pradesh").', 422);
   }
 
