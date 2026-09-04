@@ -65,15 +65,26 @@ function isConfigured() {
 }
 
 /** Turns a place name ("Manali", "Goa, India") into { lat, lon }, or null if it can't be found. */
-async function geocodePlace(name) {
+async function geocodePlace(name, opts = {}) {
   if (!isConfigured() || !name || !name.trim()) return null;
 
-  const cacheKey = `geo:${name.trim().toLowerCase()}`;
+  // Default to biasing toward India: this app is built around Indian
+  // travel (INR pricing, IRCTC-style transport tips), and OpenTripMap's
+  // /geoname endpoint returns its single best (population-ranked) match
+  // for a bare name — which can pick the wrong place entirely when a
+  // name is reused within the country, e.g. "Manali" resolving to the
+  // Chennai industrial suburb (an actual, previously observed bug)
+  // instead of the well-known Himachal Pradesh hill station. Callers can
+  // still pass `country: null` to search globally if ever needed.
+  const country = opts.country === undefined ? 'IN' : opts.country;
+
+  const cacheKey = `geo:${name.trim().toLowerCase()}:${country || 'global'}`;
   const cached = getCached(cacheKey);
   if (cached !== null) return cached;
 
   try {
-    const url = `${BASE_URL}/geoname?name=${encodeURIComponent(name.trim())}&apikey=${process.env.OPENTRIPMAP_API_KEY}`;
+    let url = `${BASE_URL}/geoname?name=${encodeURIComponent(name.trim())}&apikey=${process.env.OPENTRIPMAP_API_KEY}`;
+    if (country) url += `&country=${encodeURIComponent(country)}`;
     const data = await fetchWithTimeout(url);
     if (!data || typeof data.lat !== 'number' || typeof data.lon !== 'number') {
       setCached(cacheKey, null);
@@ -81,6 +92,13 @@ async function geocodePlace(name) {
     }
     const result = { lat: data.lat, lon: data.lon, resolvedName: data.name || name };
     setCached(cacheKey, result);
+    // Visibility for exactly the kind of mismatch that caused a prior bug —
+    // OpenTripMap picking Chennai's "Manali" locality over the Himachal
+    // Pradesh hill station of the same name. Logging what it actually
+    // resolved to makes that kind of wrong-place match obvious in the
+    // server console instead of only being discoverable by reading
+    // through the returned places' descriptions in the UI.
+    console.log(`[openTripMap] "${name}" resolved to "${result.resolvedName}" (${result.lat}, ${result.lon})`);
     return result;
   } catch (err) {
     console.warn('[openTripMap] geocodePlace failed:', err.message);

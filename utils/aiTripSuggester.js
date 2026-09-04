@@ -192,6 +192,20 @@ async function suggestTripPlan(params) {
     tips: Array.isArray(parsed.tips) ? parsed.tips.slice(0, 5) : [],
   };
 
+  // Valid JSON with an empty hotels/transport/tips array is a different
+  // failure mode than a parse error (nothing throws, so nothing else
+  // would ever surface this) — log the raw response so it's possible to
+  // tell whether Gemini genuinely had nothing to say for this
+  // destination, or produced something the parsing above is silently
+  // dropping.
+  const emptyFields = ['hotels', 'transport', 'places', 'tips'].filter((f) => data[f].length === 0);
+  if (emptyFields.length) {
+    console.warn(
+      `[aiTripSuggester] Gemini returned valid JSON but with empty [${emptyFields.join(', ')}] for "${params.destination}". Raw response was:\n`,
+      raw
+    );
+  }
+
   // Swap the AI's guessed "places to visit" for real, verifiable ones
   // from OpenTripMap (real coordinates, a Wikipedia-sourced description,
   // and often a photo) whenever it's configured and actually finds
