@@ -3,7 +3,7 @@ const Group = require('../models/Group');
 const User = require('../models/User');
 const Expense = require('../models/Expense');
 const notificationController = require('./notificationController');
-const { catchAsync, AppError, calculateGroupBalances } = require('../utils/helpers');
+const { catchAsync, AppError, calculateGroupBalances, simplifyDebts } = require('../utils/helpers');
 const { analyzeGroupSpending, generateGroupNarrative } = require('../utils/aiGroupAnalyzer');
 
 // POST /api/groups
@@ -56,7 +56,6 @@ exports.getGroups = catchAsync(async (req, res) => {
         id: group._id,
         name: group.name,
         type: group.type,
-        currency: group.currency || 'INR',
         memberCount: group.members.length,
         netBalance: mine ? mine.netAmount : 0,
       };
@@ -81,7 +80,9 @@ exports.getGroupById = catchAsync(async (req, res, next) => {
   // toward anyone's outstanding balance — otherwise "Settle up" has no
   // visible effect and there's no way to tell it actually worked.
   const unsettledExpenses = expenses.filter((e) => !e.settled);
-  const balances = calculateGroupBalances(unsettledExpenses, group.members.map((m) => m.user._id))
+  const rawBalances = calculateGroupBalances(unsettledExpenses, group.members.map((m) => m.user._id));
+
+  const balances = rawBalances
     .filter((b) => b.userId.toString() !== req.user.id)
     .map((b) => {
       const member = group.members.find((m) => m.user._id.toString() === b.userId.toString());
@@ -92,6 +93,21 @@ exports.getGroupById = catchAsync(async (req, res, next) => {
         netAmount: b.netAmount,
       };
     });
+
+  // A minimal set of actual payments that settles the whole group — not
+  // just each member's overall net position (which, once there are 3+
+  // members, doesn't by itself tell you who should pay whom). See
+  // utils/helpers.simplifyDebts for the algorithm.
+  const nameById = Object.fromEntries(
+    group.members.map((m) => [m.user._id.toString(), m.user._id.toString() === req.user.id ? 'You' : m.user.name])
+  );
+  const settlementPlan = simplifyDebts(rawBalances).map((t) => ({
+    from: t.from,
+    fromName: nameById[t.from.toString()] || 'Member',
+    to: t.to,
+    toName: nameById[t.to.toString()] || 'Member',
+    amount: t.amount,
+  }));
 
   res.status(200).json({
     id: group._id,
@@ -110,6 +126,7 @@ exports.getGroupById = catchAsync(async (req, res, next) => {
       amount: exp.amount,
     })),
     balances,
+    settlementPlan,
   });
 });
 

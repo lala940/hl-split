@@ -257,6 +257,8 @@
     if (expenseBody) expenseBody.innerHTML = '<tr><td colspan="2" class="muted">Couldn\'t load expenses. Try refreshing.</td></tr>';
     const balanceBox = document.querySelector('[data-list="group-balances"]');
     if (balanceBox) balanceBox.innerHTML = '<p class="mb-0 muted">Couldn\'t load balances.</p>';
+    const settlementBox = document.querySelector('[data-list="settlement-plan"]');
+    if (settlementBox) settlementBox.innerHTML = '<p class="mb-0 muted">Couldn\'t load settlement suggestions.</p>';
     const membersBox = document.querySelector('[data-list="group-members"]');
     if (membersBox) membersBox.innerHTML = '<span class="muted">Couldn\'t load members.</span>';
   }
@@ -272,8 +274,8 @@
     if (expenseBody && Array.isArray(group.expenses)) {
       expenseBody.innerHTML = group.expenses.map((exp) => `
         <tr>
-          <td><a href="edit-expense.html?id=${exp.id}"><strong>${exp.description}</strong></a><br>
-            <span class="muted" style="font-size:.78rem;">Paid by ${exp.paidBy} &middot; split ${exp.splitCount} ways</span></td>
+          <td><a href="edit-expense.html?id=${exp.id}"><strong>${safeEscapeHtml(exp.description)}</strong></a><br>
+            <span class="muted" style="font-size:.78rem;">Paid by ${safeEscapeHtml(exp.paidBy)} &middot; split ${exp.splitCount} ways</span></td>
           <td class="amount" style="text-align:right;">${utils.formatCurrency(exp.amount)}</td>
         </tr>
       `).join('');
@@ -293,23 +295,43 @@
     // Show the members actually added to this group instead of the demo badge list.
     const membersBox = document.querySelector('[data-list="group-members"]');
     if (membersBox && Array.isArray(group.members)) {
-      membersBox.innerHTML = group.members.map((m) => `<span class="badge">${m.name}</span>`).join('');
+      membersBox.innerHTML = group.members.map((m) => `<span class="badge">${safeEscapeHtml(m.name)}</span>`).join('');
     }
 
     const balanceBox = document.querySelector('[data-list="group-balances"]');
     if (balanceBox && Array.isArray(group.balances)) {
       balanceBox.innerHTML = group.balances.map((b, i, arr) => `
         <div class="flex between center">
-          <div class="flex gap-12 center"><span class="avatar" style="background:var(--forest); color:#fff;">${utils.getInitials(b.name)}</span><span>${b.name}</span></div>
+          <div class="flex gap-12 center"><span class="avatar" style="background:var(--forest); color:#fff;">${safeEscapeHtml(utils.getInitials(b.name))}</span><span>${safeEscapeHtml(b.name)}</span></div>
           <div class="flex gap-12 center">
             <span class="amount ${b.netAmount >= 0 ? 'amount-owed' : 'amount-owe'}">
               ${b.netAmount === 0 ? 'settled up' : (b.netAmount > 0 ? `owes you ${utils.formatCurrency(b.netAmount)}` : `you owe ${utils.formatCurrency(Math.abs(b.netAmount))}`)}
             </span>
-            ${b.netAmount < 0 ? `<button type="button" class="btn btn-ghost btn-sm pay-upi-btn" data-user-id="${b.userId}" data-name="${b.name}" data-amount="${Math.abs(b.netAmount)}" data-upi-id="${b.upiId || ''}">Pay via UPI</button>` : ''}
+            ${b.netAmount < 0 ? `<button type="button" class="btn btn-ghost btn-sm pay-upi-btn" data-user-id="${b.userId}" data-name="${safeEscapeHtml(b.name)}" data-amount="${Math.abs(b.netAmount)}" data-upi-id="${b.upiId || ''}">Pay via UPI</button>` : ''}
           </div>
         </div>
         ${i < arr.length - 1 ? '<hr class="divider-dash">' : ''}
       `).join('');
+    }
+
+    // The deterministic, instantly-available settlement plan (from
+    // utils/helpers.simplifyDebts on the server) — this is separate from
+    // the "AI analyze" card's own settlement list: this one needs no
+    // button click and burns no Gemini quota, since it's plain math over
+    // data the page already fetched.
+    const settlementBox = document.querySelector('[data-list="settlement-plan"]');
+    if (settlementBox && Array.isArray(group.settlementPlan)) {
+      if (!group.settlementPlan.length) {
+        settlementBox.innerHTML = '<p class="mb-0 muted">Everyone is already settled up &mdash; no payments needed.</p>';
+      } else {
+        settlementBox.innerHTML = group.settlementPlan.map((t, i, arr) => `
+          <div class="flex between center">
+            <span>${safeEscapeHtml(t.fromName)} <span class="muted">&rarr;</span> ${safeEscapeHtml(t.toName)}</span>
+            <span class="amount amount-owe">${utils.formatCurrency(t.amount)}</span>
+          </div>
+          ${i < arr.length - 1 ? '<hr class="divider-dash">' : ''}
+        `).join('');
+      }
     }
   }
 })();

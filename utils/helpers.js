@@ -60,6 +60,70 @@ function calculateGroupBalances(expenses, memberIds) {
 }
 
 /**
+ * Turns a group's per-member net balances into the smallest practical set
+ * of actual payments that settles everyone up.
+ *
+ * Without this, a group only ever sees each member's overall net position
+ * (e.g. "Aisha: -1180, Rohan: +520, You: +660") — which, with 3+ members,
+ * does NOT tell you who should actually pay whom. Showing Aisha's -1180
+ * next to your own balance as if it were a debt owed directly to you (the
+ * old per-pair display in groupController.getGroupById) is misleading
+ * the moment there's a third member in the mix, since Aisha's -1180 is
+ * split across everyone she owes, not just you.
+ *
+ * Algorithm: greedily match the largest creditor with the largest debtor,
+ * settle as much of that pair as possible, repeat. This isn't guaranteed
+ * to find the mathematically fewest possible transactions in every case
+ * (that's an NP-hard partition problem), but it's the standard, simple,
+ * "good enough" approach used by real splitting apps and is provably at
+ * most (n-1) transactions for n members, vs. up to n*(n-1)/2 pairwise
+ * debts without any simplification.
+ *
+ * @param {Array<{userId, netAmount}>} balances - netAmount > 0 means owed money, < 0 means owes money
+ * @returns {Array<{from, to, amount}>} - `from` owes `to` exactly `amount`
+ */
+function simplifyDebts(balances) {
+  // Work on a mutable copy so repeated calls (e.g. in tests) don't mutate the caller's array.
+  const creditors = [];
+  const debtors = [];
+
+  balances.forEach(({ userId, netAmount }) => {
+    const amt = round2(netAmount);
+    if (amt > 0.005) creditors.push({ userId, amount: amt });
+    else if (amt < -0.005) debtors.push({ userId, amount: -amt }); // store as a positive "owes this much"
+  });
+
+  // Largest first — pairing the biggest debtor with the biggest creditor
+  // first is what keeps the transaction count low.
+  creditors.sort((a, b) => b.amount - a.amount);
+  debtors.sort((a, b) => b.amount - a.amount);
+
+  const transactions = [];
+  let ci = 0;
+  let di = 0;
+
+  while (ci < creditors.length && di < debtors.length) {
+    const creditor = creditors[ci];
+    const debtor = debtors[di];
+    const settled = round2(Math.min(creditor.amount, debtor.amount));
+
+    if (settled > 0) {
+      transactions.push({ from: debtor.userId, to: creditor.userId, amount: settled });
+      creditor.amount = round2(creditor.amount - settled);
+      debtor.amount = round2(debtor.amount - settled);
+    }
+
+    // A near-zero leftover here is float noise, not a real remaining
+    // balance — advance past it rather than looping on a 0.00 vs 0.01
+    // mismatch forever.
+    if (creditor.amount <= 0.005) ci += 1;
+    if (debtor.amount <= 0.005) di += 1;
+  }
+
+  return transactions;
+}
+
+/**
  * Splits an amount equally among member ids. The last share absorbs any
  * rounding remainder so the splits always sum exactly to `amount`.
  */
@@ -78,80 +142,6 @@ function buildEqualSplits(amount, memberIds) {
 
 function round2(n) {
   return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
-}
-
-/**
- * Builds splits for a custom split type ('by amount', 'by percentage', or
- * 'by shares'), given the raw per-member inputs the client submitted.
- *
- * `inputs` is an array of { userId, value } where `value` means:
- *   - 'by amount'     → the exact rupee (etc.) amount that member owes
- *   - 'by percentage' → a percentage 0-100
- *   - 'by shares'      → a relative weight, e.g. 2:1:1 (need not sum to
- *                          anything in particular — shares are proportional)
- *
- * Throws AppError (400) on anything that doesn't add up, so the caller
- * can just let it propagate to catchAsync/errorHandler.
- *
- * The last computed share absorbs any rounding remainder (same approach
- * as buildEqualSplits) so splits always sum exactly to `amount`.
- */
-function buildCustomSplits(amount, splitType, inputs, memberIds) {
-  const total = Number(amount);
-  const validMemberIds = new Set(memberIds.map((id) => idOf(id)));
-
-  if (!Array.isArray(inputs) || !inputs.length) {
-    throw new AppError(`Provide a split amount for each member when splitting "${splitType}".`, 400);
-  }
-
-  const cleaned = inputs
-    .map((i) => ({ userId: idOf(i.userId ?? i.user), value: Number(i.value) }))
-    .filter((i) => i.userId && !Number.isNaN(i.value) && i.value >= 0);
-
-  const unknownMember = cleaned.find((i) => !validMemberIds.has(i.userId));
-  if (unknownMember) {
-    throw new AppError('One of the split entries is not a member of this group.', 400);
-  }
-  if (!cleaned.length) {
-    throw new AppError('At least one valid split entry is required.', 400);
-  }
-
-  if (splitType === 'by amount') {
-    const sum = round2(cleaned.reduce((s, i) => s + i.value, 0));
-    if (Math.abs(sum - total) > 0.01) {
-      throw new AppError(`Split amounts (${sum}) must add up to the total (${total}).`, 400);
-    }
-    // Force an exact match on the final entry so floating-point noise never
-    // leaves the group's ledger a paisa off from the actual expense total.
-    const splits = cleaned.map((i) => ({ user: i.userId, amount: round2(i.value) }));
-    const drift = round2(total - splits.reduce((s, i) => s + i.amount, 0));
-    if (drift !== 0 && splits.length) splits[splits.length - 1].amount = round2(splits[splits.length - 1].amount + drift);
-    return splits;
-  }
-
-  if (splitType === 'by percentage') {
-    const sum = round2(cleaned.reduce((s, i) => s + i.value, 0));
-    if (Math.abs(sum - 100) > 0.5) {
-      throw new AppError(`Split percentages (${sum}%) must add up to 100%.`, 400);
-    }
-    const splits = cleaned.map((i) => ({ user: i.userId, amount: round2((total * i.value) / 100) }));
-    const drift = round2(total - splits.reduce((s, i) => s + i.amount, 0));
-    if (drift !== 0 && splits.length) splits[splits.length - 1].amount = round2(splits[splits.length - 1].amount + drift);
-    return splits;
-  }
-
-  if (splitType === 'by shares') {
-    const totalShares = cleaned.reduce((s, i) => s + i.value, 0);
-    if (totalShares <= 0) {
-      throw new AppError('At least one member needs a positive number of shares.', 400);
-    }
-    const splits = cleaned.map((i) => ({ user: i.userId, amount: round2((total * i.value) / totalShares) }));
-    const drift = round2(total - splits.reduce((s, i) => s + i.amount, 0));
-    if (drift !== 0 && splits.length) splits[splits.length - 1].amount = round2(splits[splits.length - 1].amount + drift);
-    return splits;
-  }
-
-  throw new AppError(`Unknown split type "${splitType}".`, 400);
 }
 
 /**
@@ -175,8 +165,8 @@ module.exports = {
   catchAsync,
   calculateNetBalance,
   calculateGroupBalances,
+  simplifyDebts,
   buildEqualSplits,
-  buildCustomSplits,
   paginate,
   round2,
   escapeRegex,
