@@ -516,6 +516,13 @@ tr:last-child td{border-bottom:none;}
     </div>
   </footer>
 
+  <button id="enablePushBtn">Enable push notifications</button>
+<script>
+  document.getElementById('enablePushBtn').addEventListener('click', () => {
+    window.AISplitwise.push.enable();
+  });
+</script>
+
   <script src="/js/common/utils.js"></script>
   <script src="/js/common/pwa.js"></script>
   <script src="/js/common/theme.js"></script>
@@ -526,6 +533,7 @@ tr:last-child td{border-bottom:none;}
   <script src="/js/common/loader.js"></script>
   <script src="/js/notifications/notification.js"></script>
   <script src="/js/settings/settings.js"></script>
+  <script src="/js/common/pushNotifications.js"></script>
 
   <script>
     var navToggle = document.getElementById('navToggle');

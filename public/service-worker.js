@@ -1,18 +1,17 @@
 /**
  * public/service-worker.js
  *
- * A deliberately simple, safe service worker:
- *  - Never intercepts /api/* requests — the app's data must always come
- *    from the network live, never a stale cache, so balances/expenses are
- *    never shown wrong because of an offline cache.
- *  - For everything else (HTML pages, CSS-in-HTML, JS, icons, fonts),
- *    uses a network-first strategy: try the network so people always get
- *    the latest version when online, and only fall back to whatever was
- *    last cached if the network request fails (offline, or Render's free
- *    tier waking up from sleep).
- *  - Caches opportunistically as pages are visited, rather than
- *    pre-caching a fixed list — so it never goes stale by listing files
- *    that changed since the service worker itself was last updated.
+ * Two responsibilities:
+ *  1. App-shell caching for fast repeat loads (network-first, never
+ *     caches /api/* so financial data is always fetched live).
+ *  2. Push notifications — receives a push event from the server (see
+ *     utils/pushSender.js) and shows it as a native OS notification, and
+ *     focuses/opens the app if the notification is clicked.
+ *
+ * IF YOU ALREADY HAVE A service-worker.js: don't overwrite it blindly —
+ * just add the two `self.addEventListener('push', ...)` and
+ * `self.addEventListener('notificationclick', ...)` blocks near the
+ * bottom of this file to your existing one instead.
  */
 
 const CACHE_NAME = 'hl-split-shell-v1';
@@ -34,8 +33,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Only handle same-origin GETs — never touch cross-origin calls (fonts
-  // CDN, the exchange-rate API, etc.) or anything that isn't a simple read.
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (NEVER_CACHE_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return;
 
@@ -49,5 +46,52 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(() => caches.match(event.request).then((cached) => cached || Response.error()))
+  );
+});
+
+// ---------------------------------------------------------------------
+// Push notifications
+// ---------------------------------------------------------------------
+
+self.addEventListener('push', (event) => {
+  let data = { title: 'HL Split', body: 'You have a new update.', icon: '/icons/icon-192.png', url: '/notifications.html' };
+  try {
+    if (event.data) data = { ...data, ...event.data.json() };
+  } catch (err) {
+    // If the payload isn't JSON for some reason, fall back to the
+    // generic notification above rather than letting the whole push
+    // event silently fail to show anything at all.
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: data.icon,
+      badge: '/icons/icon-192.png',
+      data: { url: data.url },
+      // Groups notifications from the same feature so the OS collapses
+      // rapid-fire ones (e.g. several expenses added back to back)
+      // instead of stacking a wall of separate alerts.
+      tag: 'hl-split-notification',
+      renotify: true,
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/notifications.html';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      // Reuse an already-open tab if there is one instead of opening a duplicate.
+      for (const client of clients) {
+        if (client.url.includes(self.location.origin) && 'focus' in client) {
+          client.navigate(targetUrl);
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
   );
 });

@@ -20,23 +20,21 @@ const connectDB = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const { apiLimiter, authLimiter, aiLimiter } = require('./middleware/rateLimiter');
 const { startReminderScheduler } = require('./utils/reminderScheduler');
-const { startRecurringExpenseScheduler } = require('./utils/recurringExpenseScheduler');
 const { startWeeklyDigestScheduler } = require('./utils/weeklyDigestScheduler');
 
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const groupRoutes = require('./routes/groupRoutes');
 const expenseRoutes = require('./routes/expenseRoutes');
-const recurringExpenseRoutes = require('./routes/recurringExpenseRoutes');
 const receiptRoutes = require('./routes/receiptRoutes');
 const budgetRoutes = require('./routes/budgetRoutes');
 const reminderRoutes = require('./routes/reminderRoutes');
 const insightRoutes = require('./routes/insightRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const pushRoutes = require('./routes/pushRoutes');
 const advisorRoutes = require('./routes/advisorRoutes');
 const goalRoutes = require('./routes/goalRoutes');
-const tripRoutes = require('./routes/tripRoutes');
 
 
 // Fail fast in production if secrets are missing/left at their insecure
@@ -127,16 +125,15 @@ app.use('/api/auth', authLimiter, authRoutes); // tighter limit — brute-force 
 app.use('/api/users', userRoutes);
 app.use('/api/groups', groupRoutes);
 app.use('/api/expenses', expenseRoutes);
-app.use('/api/recurring-expenses', recurringExpenseRoutes);
 app.use('/api/receipts', receiptRoutes);
 app.use('/api/budgets', budgetRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/insights', aiLimiter, insightRoutes); // Gemini-backed — extra limit protects quota/latency
 app.use('/api/reports', reportRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/push', pushRoutes);
 app.use('/api/advisor', aiLimiter, advisorRoutes); // Gemini-backed
 app.use('/api/goals', goalRoutes);
-app.use('/api/trips', tripRoutes);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok', uptime: process.uptime() });
@@ -170,7 +167,6 @@ const PORT = process.env.PORT || 3000;
 const server = app.listen(PORT, () => {
   console.log(`🚀  HL-Split API running on http://localhost:${PORT} (${process.env.NODE_ENV || 'development'})`);
   startReminderScheduler();
-  startRecurringExpenseScheduler();
   startWeeklyDigestScheduler();
 });
 
