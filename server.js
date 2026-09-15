@@ -21,6 +21,7 @@ const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const { apiLimiter, authLimiter, aiLimiter } = require('./middleware/rateLimiter');
 const { startReminderScheduler } = require('./utils/reminderScheduler');
 const { startWeeklyDigestScheduler } = require('./utils/weeklyDigestScheduler');
+const { startRecurringExpenseScheduler } = require('./utils/recurringExpenseScheduler');
 
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
@@ -35,6 +36,8 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const pushRoutes = require('./routes/pushRoutes');
 const advisorRoutes = require('./routes/advisorRoutes');
 const goalRoutes = require('./routes/goalRoutes');
+const recurringExpenseRoutes = require('./routes/recurringExpenseRoutes');
+const tripRoutes = require('./routes/tripRoutes');
 
 
 // Fail fast in production if secrets are missing/left at their insecure
@@ -134,6 +137,8 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/push', pushRoutes);
 app.use('/api/advisor', aiLimiter, advisorRoutes); // Gemini-backed
 app.use('/api/goals', goalRoutes);
+app.use('/api/recurring-expenses', recurringExpenseRoutes);
+app.use('/api/trips', tripRoutes);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok', uptime: process.uptime() });
@@ -168,6 +173,7 @@ const server = app.listen(PORT, () => {
   console.log(`🚀  HL-Split API running on http://localhost:${PORT} (${process.env.NODE_ENV || 'development'})`);
   startReminderScheduler();
   startWeeklyDigestScheduler();
+  startRecurringExpenseScheduler();
 });
 
 // Wi-Fi IP nikalne ka logic
