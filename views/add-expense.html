@@ -480,8 +480,12 @@ tr:last-child td{border-bottom:none;}
               <input type="date" id="date" value="2026-07-09">
             </div>
           </div>
-          <div class="grid grid-2">
-            <div class="field">
+          <div class="field">
+            <label class="checkbox-row"><input type="checkbox" id="isPersonal"> This is a personal expense (just me, no group)</label>
+            <p class="hint">Skips groups entirely — it's logged only to you, with nothing to split.</p>
+          </div>
+          <div class="grid grid-2" id="groupCategoryRow">
+            <div class="field" id="groupField">
               <label for="group">Group</label>
               <select id="group">
                 <option>Goa Trip</option>
@@ -501,13 +505,13 @@ tr:last-child td{border-bottom:none;}
               </select>
             </div>
           </div>
-          <div class="field">
+          <div class="field" id="paidbyField">
             <label for="paidby">Paid by</label>
             <select id="paidby">
               <option value="">Select a group first</option>
             </select>
           </div>
-          <div class="field">
+          <div class="field" id="splitField">
             <label>Split</label>
             <div class="flex gap-16" id="splitTypeRadios" style="flex-wrap:wrap;">
               <label class="checkbox-row"><input type="radio" name="split" value="equally" checked> Equally</label>

@@ -37,6 +37,11 @@ const isDate = (label) => (value) =>
 const matchesField = (label, otherField, otherLabel) => (value, body) =>
   value !== body[otherField] ? `${label} must match ${otherLabel}.` : null;
 
+// Same as required(), but skipped entirely when another field on the body
+// is truthy — e.g. groupId isn't required once isPersonal is set.
+const requiredUnless = (label, otherField) => (value, body) =>
+  body[otherField] === true || body[otherField] === 'true' ? null : required(label)(value);
+
 /* ---------------------------- middleware factory ---------------------------- */
 
 /**
@@ -85,7 +90,7 @@ const rules = {
   addExpense: {
     description: [required('Description')],
     amount: [required('Amount'), isNumber('Amount'), isPositiveNumber('Amount')],
-    groupId: [required('Group')],
+    groupId: [requiredUnless('Group', 'isPersonal')],
     date: [isDate('Date')],
   },
   setBudget: {
@@ -110,5 +115,5 @@ const rules = {
 module.exports = {
   validate,
   rules,
-  validators: { required, isEmail, minLength, isNumber, isPositiveNumber, isIn, isDate, matchesField },
+  validators: { required, isEmail, minLength, isNumber, isPositiveNumber, isIn, isDate, matchesField, requiredUnless },
 };

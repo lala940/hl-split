@@ -38,6 +38,7 @@
       try {
         loadedExpense = await api.get(`/expenses/${expenseId}`);
         await fill(loadedExpense, groupSelect, paidbySelect);
+        applyPersonalMode(!!loadedExpense.isPersonal);
       } catch (err) {
         toast.error('Could not load this expense: ' + err.message);
       }
@@ -72,20 +73,29 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const payload = collect(form);
+      const isPersonal = !!(loadedExpense && loadedExpense.isPersonal);
 
-      if (!utils.isValidObjectId(payload.groupId)) {
-        toast.error('Pick a group for this expense.');
-        return;
-      }
       if (payload.amount != null && Number(payload.amount) <= 0) {
         toast.error('Amount must be greater than zero.');
         return;
       }
 
-      const splitError = splitEditor.validate(payload.splitType, payload.splits || [], payload.amount);
-      if (splitError) {
-        toast.error(splitError);
-        return;
+      if (isPersonal) {
+        delete payload.groupId;
+        delete payload.paidBy;
+        delete payload.splitType;
+        delete payload.splits;
+      } else {
+        if (!utils.isValidObjectId(payload.groupId)) {
+          toast.error('Pick a group for this expense.');
+          return;
+        }
+
+        const splitError = splitEditor.validate(payload.splitType, payload.splits || [], payload.amount);
+        if (splitError) {
+          toast.error(splitError);
+          return;
+        }
       }
 
       const submitBtn = form.querySelector('button[type="submit"]');
@@ -121,6 +131,18 @@
       });
     }
   });
+
+  /** Hides the group/paid-by/split fields when editing a personal expense. */
+  function applyPersonalMode(isPersonal) {
+    const groupField = document.getElementById('groupField');
+    const paidbyField = document.getElementById('paidbyField');
+    const splitField = document.getElementById('splitField');
+    const note = document.getElementById('personalNote');
+    if (groupField) groupField.style.display = isPersonal ? 'none' : '';
+    if (paidbyField) paidbyField.style.display = isPersonal ? 'none' : '';
+    if (splitField) splitField.style.display = isPersonal ? 'none' : '';
+    if (note) note.style.display = isPersonal ? 'block' : 'none';
+  }
 
   /** Replaces the placeholder <option>s with real groups from the API. */
   async function populateGroupOptions(selectEl) {

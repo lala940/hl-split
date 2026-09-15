@@ -478,8 +478,9 @@ tr:last-child td{border-bottom:none;}
               <input type="date" id="date">
             </div>
           </div>
-          <div class="grid grid-2">
-            <div class="field">
+          <p class="hint" id="personalNote" style="display:none;">This is a personal expense — it's just yours, so there's no group, payer, or split to set.</p>
+          <div class="grid grid-2" id="groupCategoryRow">
+            <div class="field" id="groupField">
               <label for="group">Group</label>
               <select id="group"></select>
             </div>
@@ -488,11 +489,11 @@ tr:last-child td{border-bottom:none;}
               <select id="category"><option selected>Food &amp; drink</option><option>Travel</option><option>Stay</option><option>Groceries</option><option>Utilities</option><option>Other</option></select>
             </div>
           </div>
-          <div class="field">
+          <div class="field" id="paidbyField">
             <label for="paidby">Paid by</label>
             <select id="paidby"><option value="">Select a group first</option></select>
           </div>
-          <div class="field">
+          <div class="field" id="splitField">
             <label>Split</label>
             <div class="flex gap-16" id="splitTypeRadios" style="flex-wrap:wrap;">
               <label class="checkbox-row"><input type="radio" name="split" value="equally" checked> Equally</label>

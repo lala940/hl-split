@@ -16,7 +16,7 @@
     const paidbySelect = document.getElementById('paidby');
     const hasGroups = await populateGroupOptions(groupSelect);
     if (!hasGroups) {
-      toast.info('Create a group first, then come back to add an expense.', 5000);
+      toast.info('Create a group first, then come back to add an expense — or log it as a personal expense below.', 5000);
     }
 
     let currentMembers = [];
@@ -43,6 +43,8 @@
     await refreshGroupDependents();
     groupSelect.addEventListener('change', refreshGroupDependents);
 
+    wirePersonalToggle(isRecurringBox, recurringOptions);
+
     const form = document.querySelector('.receipt-card form');
     if (!form) return;
 
@@ -58,15 +60,23 @@
         toast.error('Amount must be greater than zero.');
         return;
       }
-      if (!utils.isValidObjectId(payload.groupId)) {
-        toast.error('Pick a group for this expense.');
-        return;
-      }
 
-      const splitError = window.AISplitwise.splitEditor.validate(payload.splitType, payload.splits || [], payload.amount);
-      if (splitError) {
-        toast.error(splitError);
-        return;
+      if (payload.isPersonal) {
+        delete payload.groupId;
+        delete payload.paidBy;
+        delete payload.splitType;
+        delete payload.splits;
+      } else {
+        if (!utils.isValidObjectId(payload.groupId)) {
+          toast.error('Pick a group for this expense, or mark it as personal.');
+          return;
+        }
+
+        const splitError = window.AISplitwise.splitEditor.validate(payload.splitType, payload.splits || [], payload.amount);
+        if (splitError) {
+          toast.error(splitError);
+          return;
+        }
       }
 
       const submitBtn = form.querySelector('button[type="submit"]');
@@ -76,7 +86,7 @@
       try {
         await api.post('/expenses', payload);
 
-        if (isRecurringBox && isRecurringBox.checked) {
+        if (!payload.isPersonal && isRecurringBox && isRecurringBox.checked) {
           const frequency = (document.getElementById('recurFrequency') || {}).value || 'monthly';
           const endDate = (document.getElementById('recurEndDate') || {}).value || undefined;
           try {
@@ -240,18 +250,46 @@
     const paidBy = byId('paidby');
     const splitType = splitEditor.getSelectedType(radioContainer);
 
+    const personalBox = document.getElementById('isPersonal');
+
     return {
       description: (byId('desc') || '').trim(),
       amount: byId('amount'),
       date: byId('date'),
       groupId: byId('group'),
       category: byId('category'),
+      isPersonal: !!(personalBox && personalBox.checked),
       // paidBy now always comes from a real group member's id (populated by
       // populatePaidByOptions), but keep the guard as a safety net.
       paidBy: utils.isValidObjectId(paidBy) ? paidBy : undefined,
       splitType,
       splits: splitType === 'equally' ? undefined : splitEditor.getSplitInputs(rowsContainer),
     };
+  }
+
+  /** Toggles group/paid-by/split (and the "repeat" option) based on the "personal expense" checkbox. */
+  function wirePersonalToggle(isRecurringBox, recurringOptions) {
+    const personalBox = document.getElementById('isPersonal');
+    const groupField = document.getElementById('groupField');
+    const paidbyField = document.getElementById('paidbyField');
+    const splitField = document.getElementById('splitField');
+    const recurringField = isRecurringBox ? isRecurringBox.closest('.field') : null;
+    if (!personalBox) return;
+
+    function apply() {
+      const personal = personalBox.checked;
+      if (groupField) groupField.style.display = personal ? 'none' : '';
+      if (paidbyField) paidbyField.style.display = personal ? 'none' : '';
+      if (splitField) splitField.style.display = personal ? 'none' : '';
+      if (recurringField) recurringField.style.display = personal ? 'none' : '';
+      if (personal && isRecurringBox) {
+        isRecurringBox.checked = false;
+        if (recurringOptions) recurringOptions.style.display = 'none';
+      }
+    }
+
+    personalBox.addEventListener('change', apply);
+    apply();
   }
 
   function prefillFromScan() {

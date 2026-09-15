@@ -28,7 +28,15 @@ const expenseSchema = new mongoose.Schema(
     group: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Group',
-      required: true,
+      required: function () {
+        // Personal expenses (isPersonal: true) have no group at all.
+        return !this.isPersonal;
+      },
+      default: null,
+    },
+    isPersonal: {
+      type: Boolean,
+      default: false,
     },
     category: {
       type: String,
@@ -69,5 +77,6 @@ const expenseSchema = new mongoose.Schema(
 expenseSchema.index({ group: 1, date: -1 });
 expenseSchema.index({ group: 1, category: 1 });
 expenseSchema.index({ description: 'text' });
+expenseSchema.index({ isPersonal: 1, createdBy: 1, date: -1 });
 
 module.exports = mongoose.model('Expense', expenseSchema);

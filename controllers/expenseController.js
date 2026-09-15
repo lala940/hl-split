@@ -90,12 +90,36 @@ exports.searchExpenses = catchAsync(async (req, res, next) => {
 // depending on splitType — see utils/helpers.buildCustomSplits.
 exports.addExpense = catchAsync(async (req, res, next) => {
   const { description, amount, date, groupId, category, paidBy, splitType, splits: splitInputs } = req.body;
+  const isPersonal = req.body.isPersonal === true || req.body.isPersonal === 'true';
 
-  if (!description || !amount || !groupId) {
-    return next(new AppError('Description, amount and group are required.', 400));
+  if (!description || !amount) {
+    return next(new AppError('Description and amount are required.', 400));
   }
   if (Number(amount) <= 0) {
     return next(new AppError('Amount must be greater than zero.', 400));
+  }
+
+  // Personal expenses aren't tied to any group — just you, no split, no
+  // group-mates to notify and no group budget to check against.
+  if (isPersonal) {
+    const expense = await Expense.create({
+      description,
+      amount,
+      date: date || Date.now(),
+      group: null,
+      isPersonal: true,
+      category: category || 'Other',
+      paidBy: req.user.id,
+      splitType: 'equally',
+      splits: [{ user: req.user.id, amount: Number(amount) }],
+      createdBy: req.user.id,
+    });
+
+    return res.status(201).json(expense);
+  }
+
+  if (!groupId) {
+    return next(new AppError('Description, amount and group are required.', 400));
   }
 
   const group = await Group.findOne({ _id: groupId, 'members.user': req.user.id });
@@ -198,9 +222,13 @@ exports.addExpense = catchAsync(async (req, res, next) => {
   res.status(201).json(expense);
 });
 
-// GET /api/expenses?group=&category=&from=&to=&q=
+// GET /api/expenses?group=&personal=&category=&from=&to=&q=
+// `personal=true` returns only the caller's own personal (no-group) expenses.
+// With no `group`/`personal` filter, group expenses and personal expenses
+// are both returned together.
 exports.getExpenses = catchAsync(async (req, res, next) => {
-  const { group, category, from, to, q } = req.query;
+  const { group, personal, category, from, to, q } = req.query;
+  const personalOnly = personal === 'true' || personal === true;
 
   const userGroups = await Group.find({ 'members.user': req.user.id }).select('_id name currency');
   const groupIds = userGroups.map((g) => g._id.toString());
@@ -214,7 +242,15 @@ exports.getExpenses = catchAsync(async (req, res, next) => {
     return next(new AppError('Group not found.', 404));
   }
 
-  const filter = { group: { $in: group ? [group] : groupIds } };
+  let filter;
+  if (personalOnly) {
+    filter = { isPersonal: true, createdBy: req.user.id };
+  } else if (group) {
+    filter = { group, isPersonal: { $ne: true } };
+  } else {
+    filter = { $or: [{ group: { $in: groupIds } }, { isPersonal: true, createdBy: req.user.id }] };
+  }
+
   if (category) filter.category = category;
   if (from || to) {
     filter.date = {};
@@ -230,10 +266,11 @@ exports.getExpenses = catchAsync(async (req, res, next) => {
       id: exp._id,
       date: exp.date,
       description: exp.description,
-      groupName: groupNameById[exp.group.toString()] || 'Group',
+      groupName: exp.isPersonal ? 'Personal' : (groupNameById[exp.group ? exp.group.toString() : ''] || 'Group'),
+      isPersonal: !!exp.isPersonal,
       paidBy: exp.paidBy && exp.paidBy._id.toString() === req.user.id ? 'You' : (exp.paidBy ? exp.paidBy.name : 'Someone'),
       amount: exp.amount,
-      currency: groupCurrencyById[exp.group.toString()] || 'INR',
+      currency: exp.isPersonal ? 'INR' : (groupCurrencyById[exp.group ? exp.group.toString() : ''] || 'INR'),
       category: exp.category,
     }))
   );
@@ -244,12 +281,18 @@ exports.getExpenseById = catchAsync(async (req, res, next) => {
   const expense = await Expense.findById(req.params.id).populate('paidBy', 'name');
   if (!expense) return next(new AppError('Expense not found.', 404));
 
+  // Personal expenses are private — only the person who logged it can view it.
+  if (expense.isPersonal && expense.createdBy.toString() !== req.user.id) {
+    return next(new AppError('Expense not found.', 404));
+  }
+
   res.status(200).json({
     id: expense._id,
     description: expense.description,
     amount: expense.amount,
     date: expense.date,
     groupId: expense.group,
+    isPersonal: !!expense.isPersonal,
     category: expense.category,
     paidBy: expense.paidBy ? expense.paidBy._id : null,
     splitType: expense.splitType,
@@ -269,6 +312,26 @@ exports.updateExpense = catchAsync(async (req, res, next) => {
 
   const existing = await Expense.findById(req.params.id);
   if (!existing) return next(new AppError('Expense not found.', 404));
+
+  if (existing.isPersonal) {
+    // Personal expenses have no group to re-check membership against —
+    // just make sure the caller is the one who owns it.
+    if (existing.createdBy.toString() !== req.user.id) {
+      return next(new AppError('Expense not found.', 404));
+    }
+    const updated = await Expense.findByIdAndUpdate(
+      req.params.id,
+      {
+        description,
+        amount,
+        date,
+        category,
+        splits: amount != null ? [{ user: req.user.id, amount: Number(amount) }] : undefined,
+      },
+      { new: true, runValidators: true, omitUndefined: true }
+    );
+    return res.status(200).json(updated);
+  }
 
   const effectiveGroupId = groupId || existing.group;
   const effectiveAmount = amount != null ? amount : existing.amount;
@@ -299,8 +362,16 @@ exports.updateExpense = catchAsync(async (req, res, next) => {
 
 // DELETE /api/expenses/:id
 exports.deleteExpense = catchAsync(async (req, res, next) => {
-  const expense = await Expense.findByIdAndDelete(req.params.id);
-  if (!expense) return next(new AppError('Expense not found.', 404));
+  const existing = await Expense.findById(req.params.id);
+  if (!existing) return next(new AppError('Expense not found.', 404));
+
+  // Personal expenses aren't scoped by a group's membership, so enforce
+  // ownership directly here instead.
+  if (existing.isPersonal && existing.createdBy.toString() !== req.user.id) {
+    return next(new AppError('Expense not found.', 404));
+  }
+
+  await existing.deleteOne();
 
   res.status(200).json({ message: 'Expense deleted.' });
 });

@@ -37,7 +37,11 @@
 
     async function load() {
       const params = new URLSearchParams();
-      if (groupSelect && groupSelect.value && groupSelect.value !== 'all') params.set('group', groupSelect.value);
+      if (groupSelect && groupSelect.value === 'personal') {
+        params.set('personal', 'true');
+      } else if (groupSelect && groupSelect.value && groupSelect.value !== 'all') {
+        params.set('group', groupSelect.value);
+      }
       if (categorySelect && categorySelect.value && !/all categories/i.test(categorySelect.value)) params.set('category', categorySelect.value);
       if (fromInput && fromInput.value) params.set('from', fromInput.value);
       if (toInput && toInput.value) params.set('to', toInput.value);
@@ -126,7 +130,7 @@
     const { api } = window.AISplitwise;
     try {
       const groups = await api.get('/groups');
-      const options = ['<option value="all">All groups</option>']
+      const options = ['<option value="all">All groups</option>', '<option value="personal">Personal</option>']
         .concat((groups || []).map((g) => `<option value="${g.id}">${g.name}</option>`));
       selectEl.innerHTML = options.join('');
     } catch (err) {
