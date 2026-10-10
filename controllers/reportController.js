@@ -11,26 +11,48 @@ const fs = require('fs');
 const REPORTS_DIR = path.join(__dirname, '..', 'uploads', 'reports');
 
 // POST /api/reports
-// body: { groupId: 'all' | <id>, from, to, format: 'PDF statement' | 'CSV export' | 'Excel export' }
+// body: { groupId: 'all' | 'personal' | 'everything' | <id>, from, to, format: 'PDF statement' | 'CSV export' | 'Excel export' }
+//   'all'        -> every group the user is in (unchanged behaviour)
+//   'personal'   -> only the user's own personal (no-group) expenses
+//   'everything' -> all groups + personal expenses together
 exports.generateReport = catchAsync(async (req, res, next) => {
   const { groupId, from, to, format } = req.body;
+  const personalOnly = groupId === 'personal';
+  const withPersonal = groupId === 'everything';
 
-  const groupFilter = groupId && groupId !== 'all'
-    ? { _id: groupId, 'members.user': req.user.id }
-    : { 'members.user': req.user.id };
-  const groups = await Group.find(groupFilter);
-  if (!groups.length) return next(new AppError('No matching group found.', 404));
+  let groups = [];
+  if (!personalOnly) {
+    const groupFilter = groupId && groupId !== 'all' && !withPersonal
+      ? { _id: groupId, 'members.user': req.user.id }
+      : { 'members.user': req.user.id };
+    groups = await Group.find(groupFilter);
+    // 'everything' is still valid for someone with no groups (personal expenses only)
+    if (!groups.length && !withPersonal) return next(new AppError('No matching group found.', 404));
+  }
 
   const dateFilter = {};
   if (from) dateFilter.$gte = new Date(from);
   if (to) dateFilter.$lte = new Date(to);
 
+  const personalClause = { isPersonal: true, createdBy: req.user.id };
+  const groupClause = { group: { $in: groups.map((g) => g._id) }, isPersonal: { $ne: true } };
+  const scope = personalOnly
+    ? personalClause
+    : withPersonal
+      ? { $or: [groupClause, personalClause] }
+      : groupClause;
+
   const expenses = await Expense.find({
-    group: { $in: groups.map((g) => g._id) },
+    ...scope,
     ...(from || to ? { date: dateFilter } : {}),
   }).populate('paidBy', 'name').populate('group', 'name').sort({ date: 1 });
 
-  const title = `${groups.length === 1 ? groups[0].name : 'All groups'} — ${from || 'start'} to ${to || 'today'}`;
+  const scopeName = personalOnly
+    ? 'Personal expenses'
+    : withPersonal
+      ? 'All groups + personal'
+      : (groups.length === 1 ? groups[0].name : 'All groups');
+  const title = `${scopeName} — ${from || 'start'} to ${to || 'today'}`;
 
   const resolvedFormat = format === 'CSV export' ? 'csv' : format === 'Excel export' ? 'xlsx' : 'pdf';
 
@@ -39,11 +61,13 @@ exports.generateReport = catchAsync(async (req, res, next) => {
     userId: req.user.id,
     expenses,
     format: resolvedFormat,
+    personal: personalOnly,
   });
 
   res.status(201).json({
     title,
     createdAt: new Date(),
+    expenseCount: expenses.length,
     downloadUrl: `/uploads/reports/${file.filename}`,
   });
 });

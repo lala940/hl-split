@@ -19,11 +19,15 @@
     const { api } = window.AISplitwise;
     try {
       const groups = await api.get('/groups');
-      const options = ['<option value="all">All groups</option>']
-        .concat((groups || []).map((g) => `<option value="${g.id}">${g.name}</option>`));
+      const options = [
+        '<option value="all">All groups</option>',
+        '<option value="personal">Personal expenses</option>',
+        '<option value="everything">Groups + personal</option>',
+      ].concat((groups || []).map((g) => `<option value="${g.id}">${g.name}</option>`));
       selectEl.innerHTML = options.join('');
     } catch (err) {
-      /* leave the static demo options in place if the API call fails */
+      // Groups failed to load — personal reports don't need groups, so still offer them.
+      selectEl.innerHTML = '<option value="personal">Personal expenses</option>';
     }
   }
 
@@ -55,7 +59,11 @@
           to: to ? to.value : null,
           format: format ? format.value : 'PDF statement',
         });
-        toast.success('Report ready.');
+        if (report && report.expenseCount === 0) {
+          toast.info('Report ready, but there were no expenses in this period.');
+        } else {
+          toast.success('Report ready.');
+        }
         if (report && report.downloadUrl) window.open(report.downloadUrl, '_blank');
         loadPastReports();
       } catch (err) {
