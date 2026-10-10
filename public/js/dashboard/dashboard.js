@@ -20,8 +20,16 @@
       greetEl.textContent = greetEl.textContent.replace(/,.*$/, `, ${first}.`);
     }
 
+    // These requests don't depend on each other, so start them all at once
+    // instead of waiting for the summary before even asking for the groups.
+    const summaryReq = api.get('/users/me/summary');
+    const groupsReq = api.get('/groups');
+    summaryReq.catch(() => {}); // failures are handled below; this just avoids an "unhandled rejection" log
+    groupsReq.catch(() => {});
+    loadInsight(); // not awaited — the AI card fills in on its own
+
     try {
-      const summary = await api.get('/users/me/summary');
+      const summary = await summaryReq;
       renderSummary(summary);
     } catch (err) {
       console.warn('Dashboard summary unavailable:', err.message);
@@ -29,7 +37,7 @@
     }
 
     try {
-      const groups = await api.get('/groups');
+      const groups = await groupsReq;
       renderGroupsSnapshot(groups);
     } catch (err) {
       console.warn('Groups snapshot unavailable:', err.message);
@@ -37,6 +45,29 @@
       if (listEl) listEl.innerHTML = '<p class="muted" style="margin:0;">Couldn\'t load your groups. Try refreshing.</p>';
     }
   });
+
+  // The summary endpoint never returns an AI insight (aiInsight is always
+  // null), so this card used to sit on "Crunching your latest expenses…"
+  // forever. Fill it from the insights API: the instant non-AI summary first,
+  // then upgrade it to the Gemini-written one if/when that arrives.
+  async function loadInsight() {
+    const { api } = window.AISplitwise;
+    const el = document.getElementById('ai-insight-text');
+    if (!el) return;
+    try {
+      const quick = await api.get('/insights');
+      if (quick && quick.summary) el.textContent = quick.summary;
+    } catch (err) {
+      el.textContent = "Insights aren't available right now.";
+      return;
+    }
+    try {
+      const ai = await api.get('/insights/summary');
+      if (ai && ai.summary) el.textContent = ai.summary;
+    } catch (err) {
+      // keep the quick summary already on screen
+    }
+  }
 
   // If a summary fetch fails, stop the skeletons from spinning forever and
   // show a clear, honest state instead of stale/placeholder numbers.
