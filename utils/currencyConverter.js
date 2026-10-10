@@ -54,12 +54,15 @@ async function getRates(base = 'USD') {
     return rates;
   } catch (err) {
     console.warn('currencyConverter: live rate fetch failed, using fallback table:', err.message);
-    // Build a base-relative table from the static USD-relative fallback.
     const baseToUsd = FALLBACK_RATES_TO_USD[base] || 1;
     const fallback = {};
     Object.entries(FALLBACK_RATES_TO_USD).forEach(([code, toUsd]) => {
       fallback[code] = toUsd / baseToUsd;
     });
+    
+    // NAYA CODE: Fallback rates ko cache me store karein taaki bar-bar request na jaye
+    cache = { base, rates: fallback, fetchedAt: now };
+    
     return fallback;
   }
 }
