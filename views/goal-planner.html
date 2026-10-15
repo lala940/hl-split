@@ -480,6 +480,39 @@ a.card:hover{
 </style>
 </head>
 <body>
+  <nav class="navbar">
+    <div class="wrap">
+      <a href="dashboard.html" class="brand"><img src="Logo1.jpeg" alt="HL Split Logo" class="brand-logo">HL Split</a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">&#9776;</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="dashboard.html" class="">Dashboard</a></li>
+        <li><a href="groups.html" class="">Groups</a></li>
+        <li><a href="expense-history.html" class="">Expenses</a></li>
+        <li class="nav-dropdown" id="aiToolsDropdown">
+          <button type="button" class="nav-dropdown-toggle active">AI Tools <span class="caret">&#9662;</span></button>
+          <ul class="nav-dropdown-menu">
+            <li><a href="receipt-scanner.html">Receipt scanner</a></li>
+            <li><a href="spending-insights.html">Spending insights</a></li>
+            <li><a href="budget-prediction.html">Budget prediction</a></li>
+            <li><a href="goal-planner.html" class="active">Goal planner</a></li>
+            <li><a href="trip-planner.html">Trip planner</a></li>
+            <li><a href="payment-reminder.html">Payment reminders</a></li>
+            <li><a href="financial-advisor.html">Financial advisor</a></li>
+            <li><a href="recurring-expenses.html">Recurring expenses</a></li>
+          </ul>
+        </li>
+        <li><a href="reports.html" class="">Reports</a></li>
+      </ul>
+      <div class="nav-right">
+        <button type="button" class="bell" data-theme-toggle aria-label="Toggle dark mode" style="border:none; font-size:1rem;">🌙</button>
+        <button type="button" class="bell" data-lang-toggle aria-label="Switch to Hindi" style="border:none; font-family:var(--font-mono); font-size:.72rem; font-weight:600;">हिं</button>
+        <a href="notifications.html" class="bell" aria-label="Notifications">&#128276;<span class="dot"></span></a>
+        <a href="profile.html" class="avatar" id="navAvatar">--</a>
+      </div>
+    </div>
+  </nav>
+  <div class="navbar-perf"></div>
+
   <main>
     <div class="wrap">
       <span class="stamp stamp-ai">AI tool</span>

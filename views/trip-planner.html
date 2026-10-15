@@ -238,9 +238,162 @@ a.card:hover{
 [data-theme="dark"] a.card:hover{
   box-shadow:0 4px 10px rgba(0,0,0,.4), 0 14px 28px rgba(0,0,0,.4);
 }
+
+/* ---------- navbar (app shell) ---------- */
+.navbar{
+  background:var(--forest);
+  color:#fff;
+  position:sticky; top:0; z-index:50;
+}
+.navbar .wrap{
+  display:flex; align-items:center; justify-content:space-between;
+  height:64px;
+}
+.brand{
+  display:flex; align-items:center; gap:9px;
+  font-family:var(--font-display);
+  font-weight:800; font-size:1.2rem;
+  color:#fff; letter-spacing:.01em;
+}
+.brand:hover{text-decoration:none;}
+.brand .mark{
+  width:28px;height:28px;border-radius:6px;
+  background:var(--gold); color:var(--forest);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono); font-weight:700; font-size:.85rem;
+  transform:rotate(-4deg);
+}
+.brand-logo{
+  height:32px;
+  width:32px;
+  object-fit:cover;
+  border-radius:6px;
+  display:block;
+}
+.nav-links{display:flex; align-items:center; gap:26px; list-style:none; margin:0; padding:0;}
+.nav-links a{
+  color:rgba(255,255,255,.78); font-size:.9rem; font-weight:500;
+  padding:6px 2px; border-bottom:2px solid transparent;
+}
+.nav-links a:hover, .nav-links a.active{
+  color:#fff; text-decoration:none; border-bottom-color:var(--gold);
+}
+.nav-dropdown{position:relative;}
+.nav-dropdown-toggle{
+  display:flex; align-items:center; gap:5px;
+  background:none; border:none; cursor:pointer;
+  font-family:var(--font-body);
+  color:rgba(255,255,255,.78); font-size:.9rem; font-weight:500;
+  padding:6px 2px; border-bottom:2px solid transparent;
+}
+.nav-dropdown-toggle .caret{font-size:.6rem; transition:transform .15s ease;}
+.nav-dropdown:hover .nav-dropdown-toggle,
+.nav-dropdown.open .nav-dropdown-toggle{
+  color:#fff; border-bottom-color:var(--gold);
+}
+.nav-dropdown-toggle.active{color:#fff; border-bottom-color:var(--gold);}
+.nav-dropdown.open .nav-dropdown-toggle .caret{transform:rotate(180deg);}
+.nav-dropdown-menu{
+  position:absolute; top:calc(100% + 14px); left:0;
+  background:var(--forest); border:1px solid rgba(255,255,255,.14);
+  border-radius:10px; box-shadow:var(--shadow);
+  list-style:none; margin:0; padding:6px; min-width:200px;
+  opacity:0; visibility:hidden; transform:translateY(6px);
+  transition:opacity .15s ease, transform .15s ease, visibility .15s ease;
+  z-index:30;
+}
+.nav-dropdown:hover .nav-dropdown-menu,
+.nav-dropdown.open .nav-dropdown-menu{
+  opacity:1; visibility:visible; transform:translateY(0);
+}
+.nav-dropdown-menu li{margin:0;}
+.nav-dropdown-menu a{
+  display:block; padding:9px 10px; border-radius:6px;
+  color:rgba(255,255,255,.85); font-size:.85rem; font-weight:500;
+  border-bottom:none;
+}
+.nav-dropdown-menu a:hover{background:rgba(255,255,255,.1); color:#fff; text-decoration:none;}
+.nav-dropdown-menu a.active{background:rgba(255,255,255,.1); color:#fff;}
+@media (max-width: 880px){
+  .nav-dropdown-menu{
+    position:static; opacity:1; visibility:visible; transform:none;
+    box-shadow:none; border:none; background:rgba(255,255,255,.04);
+    display:none; margin-top:4px; min-width:0;
+  }
+  .nav-dropdown.open .nav-dropdown-menu{display:block;}
+}
+.nav-right{display:flex; align-items:center; gap:14px;}
+.bell{
+  position:relative; width:34px; height:34px; border-radius:50%;
+  background:rgba(255,255,255,.1); display:flex; align-items:center; justify-content:center;
+  color:#fff; font-size:1rem; cursor:pointer;
+}
+.bell .dot{
+  position:absolute; top:6px; right:7px; width:7px; height:7px; border-radius:50%;
+  background:var(--gold); border:1.5px solid var(--forest);
+}
+.avatar{
+  width:34px; height:34px; border-radius:50%;
+  background:var(--gold); color:var(--forest);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-weight:700; font-size:.8rem;
+  border:2px solid rgba(255,255,255,.3);
+}
+.nav-toggle{display:none; background:none; border:none; color:#fff; font-size:1.4rem; cursor:pointer;}
+.navbar-perf{
+  height:11px;
+  background-image:radial-gradient(circle at 6px 0, transparent 5.5px, var(--paper) 6px);
+  background-size:14px 11px; background-repeat:repeat-x; background-position:top left;
+  background-color:var(--forest);
+}
+
+/* ---------- navbar: mobile ---------- */
+@media (max-width:720px){
+  .nav-links{
+    position:absolute; top:64px; left:0; right:0; background:var(--forest);
+    flex-direction:column; align-items:flex-start; padding:16px 28px; gap:16px;
+    display:none;
+  }
+  .nav-links.show{display:flex;}
+  .nav-toggle{display:block;}
+}
+@media (max-width:480px){ .nav-links{padding:16px;} }
 </style>
 </head>
 <body>
+  <nav class="navbar">
+    <div class="wrap">
+      <a href="dashboard.html" class="brand"><img src="Logo1.jpeg" alt="HL Split Logo" class="brand-logo">HL Split</a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">&#9776;</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="dashboard.html" class="">Dashboard</a></li>
+        <li><a href="groups.html" class="">Groups</a></li>
+        <li><a href="expense-history.html" class="">Expenses</a></li>
+        <li class="nav-dropdown" id="aiToolsDropdown">
+          <button type="button" class="nav-dropdown-toggle active">AI Tools <span class="caret">&#9662;</span></button>
+          <ul class="nav-dropdown-menu">
+            <li><a href="receipt-scanner.html">Receipt scanner</a></li>
+            <li><a href="spending-insights.html">Spending insights</a></li>
+            <li><a href="budget-prediction.html">Budget prediction</a></li>
+            <li><a href="goal-planner.html">Goal planner</a></li>
+            <li><a href="trip-planner.html" class="active">Trip planner</a></li>
+            <li><a href="payment-reminder.html">Payment reminders</a></li>
+            <li><a href="financial-advisor.html">Financial advisor</a></li>
+            <li><a href="recurring-expenses.html">Recurring expenses</a></li>
+          </ul>
+        </li>
+        <li><a href="reports.html" class="">Reports</a></li>
+      </ul>
+      <div class="nav-right">
+        <button type="button" class="bell" data-theme-toggle aria-label="Toggle dark mode" style="border:none; font-size:1rem;">🌙</button>
+        <button type="button" class="bell" data-lang-toggle aria-label="Switch to Hindi" style="border:none; font-family:var(--font-mono); font-size:.72rem; font-weight:600;">हिं</button>
+        <a href="notifications.html" class="bell" aria-label="Notifications">&#128276;<span class="dot"></span></a>
+        <a href="profile.html" class="avatar" id="navAvatar">--</a>
+      </div>
+    </div>
+  </nav>
+  <div class="navbar-perf"></div>
+
   <main>
     <div class="wrap">
       <span class="stamp stamp-ai">Tour plan</span>
@@ -317,5 +470,22 @@ a.card:hover{
   <script src="/js/common/loader.js"></script>
   <script src="/js/notifications/notification.js"></script>
   <script src="/js/trips/tripPlanner.js"></script>
+  <script>
+    var navToggle = document.getElementById('navToggle');
+    var navLinks = document.getElementById('navLinks');
+    if(navToggle){ navToggle.addEventListener('click', function(){ navLinks.classList.toggle('show'); }); }
+    var aiToolsDropdown = document.getElementById('aiToolsDropdown');
+    if(aiToolsDropdown){
+      var aiToolsBtn = aiToolsDropdown.querySelector('.nav-dropdown-toggle');
+      aiToolsBtn.addEventListener('click', function(e){
+        e.stopPropagation();
+        aiToolsDropdown.classList.toggle('open');
+      });
+      document.addEventListener('click', function(e){
+        if(!aiToolsDropdown.contains(e.target)){ aiToolsDropdown.classList.remove('open'); }
+      });
+    }
+  </script>
+
 </body>
 </html>
