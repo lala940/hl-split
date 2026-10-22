@@ -38,6 +38,7 @@ const advisorRoutes = require('./routes/advisorRoutes');
 const goalRoutes = require('./routes/goalRoutes');
 const recurringExpenseRoutes = require('./routes/recurringExpenseRoutes');
 const tripRoutes = require('./routes/tripRoutes');
+const incomeRoutes = require('./routes/incomeRoutes');
 
 
 // Fail fast in production if secrets are missing/left at their insecure
@@ -139,6 +140,7 @@ app.use('/api/advisor', aiLimiter, advisorRoutes); // Gemini-backed
 app.use('/api/goals', goalRoutes);
 app.use('/api/recurring-expenses', recurringExpenseRoutes);
 app.use('/api/trips', tripRoutes);
+app.use('/api/incomes', incomeRoutes);
 
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok', uptime: process.uptime() });
