@@ -488,6 +488,46 @@ a.card:hover{
 [data-theme="dark"] a.card:hover{
   box-shadow:0 4px 10px rgba(0,0,0,.4), 0 14px 28px rgba(0,0,0,.4);
 }
+
+/* ============================================================
+   Mobile layout fixes (shared)
+   - grid/flex children were refusing to shrink below their content
+     width (tables, inputs, long text), so cards grew wider than the
+     phone screen and the right half got clipped
+   - navbar: brand text wrapped onto 2 lines; header was not sticky
+     because overflow-x:hidden on html+body kills position:sticky
+   ============================================================ */
+html, body{ max-width:100%; overflow-x:clip; }
+main, .wrap, .wrap-narrow{ min-width:0; max-width:100%; }
+.grid > *, .flex > *, .hero-grid > *, .card, .receipt-card{ min-width:0; }
+img, svg, video, canvas, iframe{ max-width:100%; }
+input, select, textarea{ max-width:100%; min-width:0; }
+.brand{ white-space:nowrap; flex-shrink:0; }
+.nav-right{ flex-shrink:0; }
+
+@media (max-width:720px){
+  .grid-2, .grid-3, .grid-4, .hero-grid{ grid-template-columns:minmax(0,1fr); }
+  .nav-links{
+    position:absolute; top:64px; left:0; right:0; background:var(--forest);
+    flex-direction:column; align-items:flex-start; padding:16px 28px; gap:16px;
+    display:none; z-index:60;
+  }
+  .nav-links.show{ display:flex; }
+  .nav-toggle{ display:block; }
+  .navbar .wrap{ gap:8px; }
+  .nav-right{ gap:8px; }
+  .bell, .avatar{ width:32px; height:32px; }
+  .brand{ font-size:1.15rem; gap:8px; }
+  .brand-logo, .brand .logo-img{ height:32px; width:32px; }
+  .table-wrap{ max-width:100%; }
+}
+@media (max-width:420px){
+  .brand{ font-size:1.05rem; }
+  .brand-logo, .brand .logo-img{ height:30px; width:30px; }
+  .nav-right{ gap:6px; }
+  .bell, .avatar{ width:30px; height:30px; }
+  .nav-links{ padding:16px; }
+}
 </style>
 </head>
 <body>
@@ -495,7 +535,7 @@ a.card:hover{
     <div class="wrap">
       <!-- लोगो इमेज यहाँ जोड़ी गई है (अब यह फ़ाइल पाथ पर निर्भर नहीं है) -->
       <a href="dashboard.html" class="brand">
-        <img src="logo123.png" alt="HL Split Logo" class="brand-logo">
+        <img src="Logo1.jpeg" alt="HL Split Logo" class="brand-logo">
         HL Split
       </a>
       <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">&#9776;</button>
